@@ -31,6 +31,9 @@ google = "https://www.google.com/search?q={query}"
 # a 40 MB speech model. "hey lion" works best as two clear words; very short or common phrases misfire more.
 # wake_engine = "vosk"
 # wake_phrase = "hey lion"
+# "careful" (default) wakes only when the phrase stands alone, so singing or music rarely triggers it.
+# "fast" reacts a little sooner but can mistake lyrics or conversation for the phrase.
+# wake_mode = "careful"
 # Have your own trained openWakeWord model? Point wake_word at the file: wake_word = "C:\\path\\hey_lion.onnx"
 # Lower (like 0.35) wakes more easily; higher (like 0.7) means fewer false alarms.
 # wake_threshold = 0.5

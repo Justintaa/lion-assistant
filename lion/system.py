@@ -20,6 +20,7 @@ VK_MEDIA_NEXT, VK_MEDIA_PREV, VK_MEDIA_PLAY_PAUSE = 0xB0, 0xB1, 0xB3
 VK_LWIN, VK_D = 0x5B, 0x44
 VK_CONTROL, VK_SHIFT, VK_ALT, VK_TAB = 0x11, 0x10, 0x12, 0x09
 VK_T, VK_W, VK_F5, VK_F11 = 0x54, 0x57, 0x74, 0x7A
+VK_N, VK_P = 0x4E, 0x50
 VK_LEFT, VK_RIGHT, VK_PAGE_UP, VK_PAGE_DOWN = 0x25, 0x27, 0x21, 0x22
 VK_PLUS, VK_MINUS = 0xBB, 0xBD
 KEYEVENTF_KEYUP = 0x0002
@@ -187,6 +188,17 @@ class SystemControl:
 
     def tab_new(self) -> str:
         return self._in_browser([VK_CONTROL, VK_T], "New tab.")
+
+    def private_tab(self) -> str:
+        """A private window in whichever browser is in front. Ctrl+Shift+N everywhere except Firefox (Ctrl+Shift+P)."""
+        try:
+            app = (self._foreground() or "").lower()
+            if app not in BROWSERS:
+                return "Tell me which browser, like 'open a private tab in Opera'."
+            self._keys([VK_CONTROL, VK_SHIFT, VK_P if app == "firefox.exe" else VK_N], hold=True)
+        except AttributeError as error:
+            raise OSError("not Windows") from error
+        return "Opening a private window."
 
     def tab_reopen(self) -> str:
         return self._in_browser([VK_CONTROL, VK_SHIFT, VK_T], "Reopened the closed tab.")

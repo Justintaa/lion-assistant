@@ -102,3 +102,82 @@ def test_config_defaults_and_overrides(tmp_path):
 def test_label_of_a_custom_model_file_is_its_name():
     assert WakeWordDetector(r"C:\models\hey_lion.onnx").label == "hey lion"
     assert WakeWordDetector("hey_jarvis").label == "hey jarvis"
+
+
+# ------------------------------------------------------------------ falling back
+def test_load_detector_falls_back_to_the_built_in_wake_word(monkeypatch):
+    import lion.vosk_wake as vosk_wake
+    from lion.wakeword import load_detector
+
+    def no_model(phrase, model, rate):
+        raise OSError("couldn't download the model")
+
+    monkeypatch.setattr(vosk_wake, "_default_recognizer_factory", no_model)
+
+    class Loaded(WakeWordDetector):
+        def load(self):
+            return object()
+
+    monkeypatch.setattr("lion.wakeword.WakeWordDetector", Loaded)
+    printed = []
+    detector = load_detector(Shortcuts(wake_engine="vosk", wake_phrase="hey lion"), print_fn=printed.append)
+    assert detector.label == "hey jarvis"
+    assert "hey lion" in printed[0] and "download" in printed[0] and "hey jarvis" in printed[0]
+
+
+def test_load_detector_returns_the_custom_phrase_when_it_works(monkeypatch):
+    import lion.vosk_wake as vosk_wake
+    from lion.wakeword import load_detector
+
+    monkeypatch.setattr(vosk_wake, "_default_recognizer_factory", lambda p, m, r: FakeRecognizer([]))
+    detector = load_detector(Shortcuts(wake_engine="vosk", wake_phrase="hey lion"), print_fn=lambda _: None)
+    assert isinstance(detector, VoskWakeDetector)
+
+
+def test_a_broken_built_in_wake_word_still_raises(monkeypatch):
+    from lion.wakeword import load_detector
+
+    class Broken(WakeWordDetector):
+        def load(self):
+            raise RuntimeError("no model")
+
+    monkeypatch.setattr("lion.wakeword.WakeWordDetector", Broken)
+    with pytest.raises(RuntimeError):
+        load_detector(Shortcuts(), print_fn=lambda _: None)
+
+
+# ------------------------------------------------------------------ careful mode (fewer false wakes while singing)
+def careful(steps):
+    recognizer = FakeRecognizer(steps)
+    return VoskWakeDetector("hey lion", recognizer_factory=lambda *a: recognizer, careful=True), recognizer
+
+
+def test_careful_mode_ignores_early_guesses_and_waits_for_the_pause():
+    det, _ = careful([(False, "hey"), (False, "hey lion"), (True, "hey lion")])
+    assert [det.process(FRAME) for _ in range(3)] == [False, False, True]
+
+
+def test_careful_mode_accepts_the_phrase_with_at_most_one_stray_sound():
+    for heard in ("hey lion", "unk hey lion", "[unk] hey lion", "hey lion unk"):
+        det, _ = careful([(True, heard)])
+        assert det.process(FRAME) is True, heard
+
+
+def test_careful_mode_ignores_phrases_inside_singing_or_conversation():
+    for heard in ("unk unk hey lion unk unk", "hey lion king is a great movie", "and then i said hey lion"):
+        det, _ = careful([(True, heard)])
+        assert det.process(FRAME) is False, heard
+
+
+def test_fast_mode_is_still_available():
+    det, _, _ = detector([(False, "hey lion")])
+    assert det.process(FRAME) is True
+
+
+def test_wake_mode_setting(tmp_path):
+    assert Shortcuts().wake_mode == "careful"
+    assert make_detector(Shortcuts(wake_engine="vosk")).careful is True
+    assert make_detector(Shortcuts(wake_engine="vosk", wake_mode="fast")).careful is False
+    path = tmp_path / "s.toml"
+    path.write_text('[settings]\nwake_mode = "FAST"\n', encoding="utf-8")
+    assert load_shortcuts(path).wake_mode == "fast"

@@ -62,7 +62,7 @@ def make_detector(settings):
     if settings.wake_engine == "vosk":
         from .vosk_wake import VoskWakeDetector
 
-        return VoskWakeDetector(settings.wake_phrase)
+        return VoskWakeDetector(settings.wake_phrase, careful=settings.wake_mode != "fast")
     return WakeWordDetector(settings.wake_word, settings.wake_threshold)
 
 

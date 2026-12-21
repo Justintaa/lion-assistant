@@ -178,7 +178,8 @@ which are kept in memory for transcription and then discarded. Nothing is ever s
 **Choosing your own wake phrase.** Set `wake_engine = "vosk"` and `wake_phrase = "hey lion"` under `[settings]`.
 Vosk is a small offline speech recognizer limited to your phrase, so there is nothing to train; the first run downloads
 a 40 MB model. It is a little less precise than a model trained for one phrase, so use two clear words and adjust
-if it misfires. If you train an [openWakeWord](https://github.com/dscripka/openWakeWord) model, point `wake_word` at the `.onnx` file.
+if it misfires. `wake_mode = "careful"` (the default) only wakes when the phrase stands alone, so singing or music with
+similar sounds rarely triggers it; set `wake_mode = "fast"` if it ever feels slow to react. If you train an [openWakeWord](https://github.com/dscripka/openWakeWord) model, point `wake_word` at the `.onnx` file.
 
 Settings (under `[settings]` in `config/shortcuts.toml`): `wake_word` (`hey_jarvis`, `alexa`,
 `hey_mycroft`, `hey_rhasspy`), `wake_threshold` (lower wakes more easily), and `input_device`

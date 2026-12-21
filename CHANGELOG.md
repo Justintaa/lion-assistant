@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.4
+- **Fewer false wake-ups while you sing or talk** (custom "hey lion" phrase). New `wake_mode` setting under `[settings]`:
+  `"careful"` (the new default) ignores Vosk's early guesses and only wakes when you say the phrase on its own and pause;
+  `"fast"` is the old behavior, which reacts mid-word but can mistake lyrics or conversation for the phrase.
+- "set my volume to 50", "skip this song", a bare "private tab" (opens a private window in the browser in front), and
+  "play X and Spotify" (a common mishearing of "on Spotify").
+
 ## 0.13.3
 Fixes from the unknown-commands log.
 - **Volume by an amount:** "lower my volume by 10", "raise the volume by 20 percent", "volume up by 10". "My volume" works like "the volume".

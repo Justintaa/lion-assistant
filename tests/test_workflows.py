@@ -405,3 +405,29 @@ def test_a_bare_folder_name_and_a_leading_and(rig):
     assert rig.say("and my downloads folder") == "Opening downloads." and rig.launched == [(FOLDERS["downloads"],)]
     assert parse("and open discord") == Command("open", "discord", "")
     assert parse("also open steam").kind == "open" and parse("then open steam").kind == "open"
+
+
+# ------------------------------------------------------------------ second round of log fixes
+def test_set_my_volume_and_skip_this_song():
+    assert parse("set my volume to 50") == Command("system", "set_volume", "50")
+    assert parse("skip this song").target == "next_track"
+
+
+def test_play_x_and_spotify_is_heard_as_on_spotify():
+    assert parse("play my mix and spotify") == Command("spotify", "play", "my mix")
+    assert parse("open steam and spotify").kind == "open"
+
+
+def test_a_bare_private_tab_goes_to_the_browser_in_front():
+    from lion.system import SystemControl
+    sent = []
+    in_opera = SystemControl(key_sender=lambda keys, hold=False: sent.append(list(keys)), foreground=lambda: "opera.exe")
+    assert parse("and private tab.") == Command("system", "private_tab", "")
+    assert in_opera.private_tab() == "Opening a private window." and sent == [[0x11, 0x10, 0x4E]]
+    sent.clear()
+    in_firefox = SystemControl(key_sender=lambda keys, hold=False: sent.append(list(keys)), foreground=lambda: "firefox.exe")
+    in_firefox.private_tab()
+    assert sent == [[0x11, 0x10, 0x50]]
+    sent.clear()
+    elsewhere = SystemControl(key_sender=lambda keys, hold=False: sent.append(keys), foreground=lambda: "code.exe")
+    assert "which browser" in elsewhere.private_tab() and sent == []

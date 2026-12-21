@@ -32,6 +32,7 @@ class Shortcuts:
     wake_word: str = "hey_jarvis"                          # openWakeWord model: hey_jarvis, alexa, hey_mycroft, hey_rhasspy
     wake_engine: str = "openwakeword"                      # "openwakeword" (hey jarvis etc.) or "vosk" (any phrase you choose)
     wake_phrase: str = "hey lion"                          # the phrase, when wake_engine = "vosk"
+    wake_mode: str = "careful"                             # vosk only: "careful" (fewer false wakes) or "fast" (reacts mid-word)
     wake_threshold: float = 0.5                            # lower = triggers more easily, higher = fewer false alarms
     input_device: int | str | None = None                  # microphone number or name; None = Windows default
     speak: bool = True                                     # speak replies out loud in --voice and --listen modes
@@ -65,6 +66,7 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         wake_word=data.get("settings", {}).get("wake_word", "hey_jarvis"),
         wake_engine=str(data.get("settings", {}).get("wake_engine", "openwakeword")).lower(),
         wake_phrase=str(data.get("settings", {}).get("wake_phrase", "hey lion")),
+        wake_mode=str(data.get("settings", {}).get("wake_mode", "careful")).lower(),
         wake_threshold=float(data.get("settings", {}).get("wake_threshold", 0.5)),
         input_device=data.get("settings", {}).get("input_device"),
         speak=bool(data.get("settings", {}).get("speak", True)),

@@ -59,14 +59,14 @@ def _p(regex: str) -> re.Pattern:
 
 # Controls for the PC itself. (action name, pattern). `query` carries a number for set_volume.
 SYSTEM_PATTERNS: list[tuple[str, re.Pattern]] = [
-    ("set_volume", _p(r"^(?:set |turn |put )?(?:the )?(?:volume|sound) (?:to |at )?(?P<query>\d{1,3})(?: percent)?$")),
+    ("set_volume", _p(r"^(?:set |turn |put )?(?:the |my )?(?:volume|sound) (?:to |at )?(?P<query>\d{1,3})(?: percent)?$")),
     ("volume_up_by", _p(r"^(?:(?:raise|increase|turn up|bump up|boost)\s+(?:the |my )?(?:volume|sound)|(?:turn )?(?:the |my )?(?:volume|sound) up)\s+by\s+(?P<query>\d{1,3})(?: percent)?$")),
     ("volume_down_by", _p(r"^(?:(?:lower|decrease|reduce|turn down|bump down|drop)\s+(?:the |my )?(?:volume|sound)|(?:turn )?(?:the |my )?(?:volume|sound) down)\s+by\s+(?P<query>\d{1,3})(?: percent)?$")),
     ("volume_up", _p(r"^(?:turn (?:the |my )?volume up|(?:the |my )?volume up|turn it up|louder|make it louder|turn up (?:the |my )?volume|raise (?:the |my )?volume|increase (?:the |my )?volume)$")),
     ("volume_down", _p(r"^(?:turn (?:the |my )?volume down|(?:the |my )?volume down|turn it down|quieter|make it quieter|turn down (?:the |my )?volume|lower (?:the |my )?volume|decrease (?:the |my )?volume)$")),
     ("toggle_mute", _p(r"^(?:mute|unmute|toggle mute)(?: (?:the )?(?:volume|sound|audio|computer|pc|music))?$")),
     ("play_pause", _p(r"^(?:play|pause|resume|stop)(?: (?:the )?(?:music|song|media|video|playback))?$")),
-    ("next_track", _p(r"^(?:next|skip)(?: (?:the )?(?:song|track))?$")),
+    ("next_track", _p(r"^(?:next|skip)(?: (?:the |this |that )?(?:song|track))?$")),
     ("previous_track", _p(r"^(?:previous|last|go back)(?: (?:the )?(?:song|track))$|^previous$")),
     ("lock", _p(r"^lock(?:ed)?(?: (?:the |my )?(?:computer|pc|screen))?$")),
     ("screenshot", _p(r"^(?:take |grab |capture )?(?:a |my )?(?:screenshot|screen shot)(?: of (?:my |the )?screen)?$|^capture (?:my |the )?screen$")),
@@ -74,6 +74,7 @@ SYSTEM_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("tab_next", _p(r"^(?:next tab|switch tab|go to (?:the )?next tab|tab right|tab forward)$")),
     ("tab_prev", _p(r"^(?:previous tab|last tab|go to (?:the )?previous tab|tab left|tab back)$")),
     ("tab_close", _p(r"^close (?:the |this |my )?(?:current )?tab$")),
+    ("private_tab", _p(r"^(?:(?:open|make|start|create|new) )?(?:a |an )?(?:new )?(?:private|incognito)(?: (?:tab|window))?$")),
     ("tab_new", _p(r"^(?:new tab|(?:open|make|create) (?:a )?new tab)$")),
     ("tab_reopen", _p(r"^(?:reopen|restore|bring back|undo close) (?:the |my |that )?(?:last |closed )?(?:closed )?tab$")),
     ("page_refresh", _p(r"^(?:refresh|reload)(?: (?:the |this )?page)?$")),
@@ -115,7 +116,7 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
     ("help", re.compile(r"^(?:help|what can you do|what do you know|list (?:my )?(?:commands|shortcuts|apps)|what commands do you (?:have|know))$")),
     ("scan", re.compile(r"^(?:rescan|scan|refresh|update|reload)\s+(?:my\s+)?(?:steam\s+)?(?:games|library)(?:\s+library)?$")),
     ("close", re.compile(r"^(?:close|quit|exit)\s+(?P<target>.+)$")),
-    ("spotify", re.compile(r"^(?P<verb>play|put on|queue up|search(?: for)?|look up|find)\s+(?P<query>.+?)\s+(?:on|in|from|with|at)\s+spotify$")),
+    ("spotify", re.compile(r"^(?P<verb>play|put on|queue up|search(?: for)?|look up|find)\s+(?P<query>.+?)\s+(?:on|in|from|with|at|and)\s+spotify$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),
     ("repeat", re.compile(r"^(?:(?:say|said|saying|video) (?:that|it) again|repeat (?:that|it)|what did you say|come again|say that one more time)$")),
