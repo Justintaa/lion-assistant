@@ -4,7 +4,7 @@ A small voice assistant for my PC that opens the things I ask for ("open Warfram
 "pull up hand warmers on Amazon"). It starts simple and grows: whenever I ask for something
 it can't do, it writes the request to a log, and I teach it that command next.
 
-**Status:** Stage 1, text mode, with automatic Steam game detection. Microphone, wake word, and speech-to-text come next.
+**Status:** text mode and push-to-talk voice mode, with automatic Steam game detection. Wake word comes next. Microphone, wake word, and speech-to-text come next.
 
 ## Run it
 
@@ -23,6 +23,21 @@ lion> rescan games                  (after installing something new)
 lion> pull up hand warmers on amazon
 lion> open youtube
 ```
+
+## Voice mode
+
+```
+pip install -r requirements.txt
+python main.py --voice
+```
+
+Press Enter, say a command ("open Warframe on Steam"), press Enter again, and Lion does it.
+Speech recognition runs locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper).
+The first run downloads the speech model (about 150 MB). Nothing is recorded until you press
+Enter, audio lives in memory only, and it is thrown away after it is transcribed.
+
+Use Python 3.13 or 3.14. If Lion mishears you, set `stt_model = "small.en"` under `[settings]`
+in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unknown_commands.log`.
 
 ## Steam games
 
@@ -54,7 +69,7 @@ pytest
 
 - [x] Text command router, tests, CI
 - [x] Steam library scanner with fuzzy matching
-- [ ] Speech-to-text (faster-whisper)
+- [x] Push-to-talk speech-to-text (faster-whisper)
 - [ ] Wake word (openWakeWord, then a custom "hey lion")
 - [ ] Mute hotkey; no audio is ever saved
 - [ ] Home automation (Home Assistant / ESP32)

@@ -21,6 +21,7 @@ class Shortcuts:
     steam: dict[str, int] = field(default_factory=dict)    # "warframe" -> Steam app id (your overrides)
     steam_library: dict[str, int] = field(default_factory=dict)  # found by scanning Steam (not from this file)
     steam_path: str | None = None                          # optional: where Steam is installed
+    stt_model: str = "base.en"                             # speech model: "base.en" (fast) or "small.en" (more accurate)
 
 
 def load_shortcuts(path: Path | None = None) -> Shortcuts:
@@ -34,4 +35,5 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         search={k.lower(): v for k, v in data.get("search", {}).items()},
         steam={k.lower(): int(v) for k, v in data.get("steam", {}).items()},
         steam_path=data.get("settings", {}).get("steam_path"),
+        stt_model=data.get("settings", {}).get("stt_model", "base.en"),
     )

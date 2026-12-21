@@ -13,6 +13,8 @@ google = "https://www.google.com/search?q={query}"
 [settings]
 # Lion finds your installed Steam games automatically. Only set this if it can't find Steam:
 # steam_path = "D:\\Games\\Steam"
+# Speech model for voice mode: "base.en" (fast, default) or "small.en" (more accurate, slower).
+# stt_model = "small.en"
 
 [steam]            # optional nicknames, e.g. "open cs2 on steam"; value is the Steam app id
 # Installed games are found automatically. Use this for short names or games Lion can't see.

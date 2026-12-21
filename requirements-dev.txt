@@ -1,1 +1,3 @@
+# Tools for running the tests (CI installs just this file).
 pytest>=8.0
+numpy>=1.26

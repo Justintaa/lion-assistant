@@ -1,14 +1,13 @@
-"""Text-only Lion (Stage 1). Type commands; audio comes in a later step."""
-from lion.commands import handle
+"""Lion. Run `python main.py` for text mode or `python main.py --voice` for push-to-talk."""
+import argparse
+
 from lion import __version__
+from lion.commands import handle
 from lion.config import load_shortcuts
 from lion.steam_scan import scan_steam_library
 
 
-def main() -> None:
-    shortcuts = load_shortcuts()
-    shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
-    print(f"Lion v{__version__} (text mode). Found {len(shortcuts.steam_library)} Steam games.")
+def text_loop(shortcuts) -> None:
     print("Type a command, or 'quit' to exit.")
     while True:
         try:
@@ -19,6 +18,37 @@ def main() -> None:
             break
         if text:
             print(handle(text, shortcuts))
+
+
+def voice_mode(shortcuts) -> None:
+    # Imported here so text mode works even if the speech libraries aren't installed.
+    from lion.audio import Recorder
+    from lion.stt import Transcriber, build_prompt
+    from lion.voice import run_voice_loop
+
+    try:
+        run_voice_loop(
+            Recorder(),
+            Transcriber(shortcuts.stt_model),
+            handler=lambda text: handle(text, shortcuts),
+            get_prompt=lambda: build_prompt(shortcuts),
+        )
+    except (EOFError, KeyboardInterrupt):
+        pass
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Lion, a voice assistant for opening things on your PC.")
+    parser.add_argument("--voice", action="store_true", help="talk to Lion with your microphone (push-to-talk)")
+    args = parser.parse_args()
+
+    shortcuts = load_shortcuts()
+    shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
+    print(f"Lion v{__version__}. Found {len(shortcuts.steam_library)} Steam games.")
+    if args.voice:
+        voice_mode(shortcuts)
+    else:
+        text_loop(shortcuts)
 
 
 if __name__ == "__main__":
