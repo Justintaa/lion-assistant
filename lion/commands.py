@@ -7,6 +7,7 @@ Windows also handles steam:// links.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import webbrowser
 from datetime import datetime
@@ -26,11 +27,18 @@ def launch_app(command: str) -> None:
     """Start a program on this PC. `command` always comes from your own shortcuts file, never from speech."""
     if hasattr(os, "startfile"):
         try:
-            os.startfile(command)       # handles .exe paths, links like ms-settings:, and programs on PATH
+            if os.path.isfile(command):
+                # Start from the program's own folder: some apps (OBS, for one) fail to find their files otherwise.
+                os.startfile(command, cwd=os.path.dirname(command))
+            else:
+                os.startfile(command)   # links like ms-settings:, and programs on PATH
             return
         except OSError:
             pass
-    subprocess.Popen(command, shell=True)   # last resort, e.g. command-line launchers like `code`
+    # Last resort, e.g. command-line launchers like `code`. Output is discarded so a program's
+    # startup chatter doesn't fill Lion's window.
+    subprocess.Popen(command, shell=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def _lookup(table: dict, name: str):
@@ -64,6 +72,12 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
         return f"Launching {match.name} on Steam."
     if match.status == "ambiguous":
         return f"Which one did you mean? {', '.join(match.options)}. Try saying more of the name."
+
+    # "open my downloads and my files": try each part on its own (only after the whole name failed,
+    # so a game called "Plants and Zombies" still works).
+    parts = [part.strip() for part in re.split(r"\s+and\s+", cmd.target) if part.strip()]
+    if len(parts) > 1:
+        return " ".join(open_target(Command("open", part), shortcuts, opener, launcher, log_path) for part in parts)
 
     log_unknown(f"open {cmd.target}", log_path)
     return (f"I don't have a shortcut called '{cmd.target}'. Add it under [apps] or [sites] in "

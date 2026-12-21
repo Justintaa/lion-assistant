@@ -130,3 +130,53 @@ def test_launch_failure_is_reported_not_raised(tmp_path):
 def test_help_lists_what_lion_knows(tmp_path):
     reply, _, launched = run_open("what can you do", tmp_path)
     assert "vs code" in reply and "youtube" in reply and "3" in reply and launched == []
+
+
+def test_open_two_things_at_once(tmp_path):
+    reply, opened, launched = run_open("open vs code and youtube", tmp_path)
+    assert launched == [r"C:\Code\Code.exe"] and opened == ["https://www.youtube.com"]
+    assert "vs code" in reply and "youtube" in reply
+
+
+def test_a_whole_name_containing_and_is_not_split(tmp_path):
+    shortcuts = Shortcuts(steam_library={"plants and zombies": 3590})
+    _, opened, launched = run_open("open plants and zombies", tmp_path, shortcuts)
+    assert opened == ["steam://rungameid/3590"] and launched == []
+
+
+def test_unknown_part_of_a_pair_is_logged_but_the_known_part_still_opens(tmp_path):
+    _, _, launched = run_open("open vs code and photoshop", tmp_path)
+    assert launched == [r"C:\Code\Code.exe"]
+    assert "open photoshop" in (tmp_path / "unknown.log").read_text()
+
+
+def test_launch_app_hides_program_output(monkeypatch):
+    import subprocess
+
+    import lion.commands as commands
+
+    calls = {}
+    monkeypatch.delattr(commands.os, "startfile", raising=False)
+    monkeypatch.setattr(commands.subprocess, "Popen", lambda cmd, **kw: calls.update(cmd=cmd, **kw))
+    commands.launch_app("code")
+    assert calls["cmd"] == "code" and calls["stdout"] == subprocess.DEVNULL and calls["stderr"] == subprocess.DEVNULL
+
+
+def test_launch_app_starts_programs_from_their_own_folder(monkeypatch, tmp_path):
+    import lion.commands as commands
+
+    exe = tmp_path / "obs64.exe"
+    exe.write_text("")
+    calls = []
+    monkeypatch.setattr(commands.os, "startfile", lambda *a, **kw: calls.append((a, kw)), raising=False)
+    commands.launch_app(str(exe))
+    assert calls == [((str(exe),), {"cwd": str(tmp_path)})]
+
+
+def test_launch_app_passes_links_and_names_straight_through(monkeypatch):
+    import lion.commands as commands
+
+    calls = []
+    monkeypatch.setattr(commands.os, "startfile", lambda *a, **kw: calls.append((a, kw)), raising=False)
+    commands.launch_app("ms-settings:")
+    assert calls == [(("ms-settings:",), {})]
