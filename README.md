@@ -107,6 +107,7 @@ and needs no account. Without a city, Lion opens Google's weather instead.
 |---|---|
 | "open gmail on opera" | opens that site in a specific app (it must be in `[sites]` and `[apps]`) |
 | "open a new tab on opera" | opens a new window in that browser |
+| "open example.tv on opera" / "on google" | a site you haven't saved: opens a Google search for it instead |
 | "open my screenshots" / "open my downloads from my files" | opens the folder |
 | "open my latest screenshot" / "latest download" / "last video" | opens the newest file in that folder |
 | "run my gaming routine" / "gaming mode" | does a list of steps you chose, in order |

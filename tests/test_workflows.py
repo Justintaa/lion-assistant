@@ -132,14 +132,15 @@ def test_new_tab_on_a_browser(rig):
 
 def test_open_in_problems_are_explained(rig):
     assert "don't have an app called firefox" in rig.say("open gmail on firefox")
-    assert "don't have a site called reddit" in rig.say("open reddit on opera")
+    assert "don't have a site called reddit" in rig.say("open reddit on vs code")      # only browsers fall back to Google
     assert rig.launched == []
     assert "firefox" in rig.logged() and "reddit" in rig.logged()
 
 
 def test_only_web_links_are_ever_passed_to_a_browser(rig):
-    assert "don't have a site called broken" in rig.say("open broken on opera")
-    assert rig.launched == []
+    """A saved link that isn't http(s) is never handed to a browser; Lion searches Google for the name instead."""
+    assert rig.say("open broken on opera") == "Searching Google for broken in opera."
+    assert rig.launched == [("opera", "https://www.google.com/search?q=broken")]
 
 
 def test_open_in_survives_a_launch_error(tmp_path):
@@ -243,3 +244,52 @@ def test_launch_app_falls_back_to_the_shell_with_quoting(monkeypatch):
 def test_launch_app_refuses_quotes_in_arguments():
     with pytest.raises(ValueError):
         launch_app("opera", 'https://x.com" & calc & "')
+
+
+# ------------------------------------------------------------------ sites Lion doesn't know: Google finds them
+@pytest.mark.parametrize("said,target", [
+    ("open example.tv on opera", "example dot tv"), ("Open Example.TV in Opera.", "example dot tv"),
+    ("open www.example.com on opera", "www dot example dot com"), ("open example dot tv on opera", "example dot tv"),
+])
+def test_addresses_are_understood(said, target):
+    assert parse(said) == Command("open_in", target, "opera")
+
+
+def test_unknown_site_in_a_browser_goes_to_google_in_that_browser(rig):
+    assert rig.say("open example.tv on opera") == "Searching Google for example.tv in opera."
+    assert rig.launched == [("opera", "https://www.google.com/search?q=example.tv")]
+    assert rig.opened == []
+
+
+def test_unknown_site_on_google_uses_your_default_browser(rig):
+    assert rig.say("open example.tv on google") == "Searching Google for example.tv."
+    assert rig.opened == ["https://www.google.com/search?q=example.tv"] and rig.launched == []
+
+
+def test_on_google_with_a_plain_name_works_too(rig):
+    assert rig.say("open reddit on google") == "Searching Google for reddit."
+    assert rig.opened == ["https://www.google.com/search?q=reddit"]
+
+
+def test_a_site_you_saved_still_beats_google(rig):
+    assert rig.say("open gmail on google") == "Opening gmail." and rig.opened == ["https://mail.google.com"]
+    assert rig.say("open gmail on opera") == "Opening gmail in opera."
+
+
+def test_a_bare_web_address_goes_to_google_but_ordinary_words_do_not(rig):
+    assert rig.say("open example.tv") == "Searching Google for example.tv."
+    assert rig.opened == ["https://www.google.com/search?q=example.tv"]
+    assert "don't have a shortcut" in rig.say("open the door")
+    assert len(rig.opened) == 1
+
+
+def test_your_own_google_template_is_used(tmp_path):
+    r = Rig(tmp_path, search={"google": "https://duckduckgo.com/?q={query}"})
+    r.say("open example.tv on google")
+    assert r.opened == ["https://duckduckgo.com/?q=example.tv"]
+
+
+def test_spoken_words_that_merely_end_in_a_dotted_word_are_left_alone():
+    assert parse("what is 1.5 hours in minutes").kind == "google"
+    assert parse("set a timer for 1.5 hours").target == "set_timer"
+    assert parse("hey lion, open discord.").target == "discord"

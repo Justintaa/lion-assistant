@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1
+- **Sites Lion doesn't know now go to Google.** "Open example.tv on Opera" opens a Google search for it in Opera, and "open
+  example.tv on Google" does the same in your default browser. Plain "open example.tv" (a web address) works too. Sites you
+  saved always win, and only browsers get this fallback ("open reddit on vs code" still says it doesn't know that).
+
 ## 0.13.0
 - **Spoken weather**: "what's the weather", "what's the weather tomorrow", "is it going to rain", "do I need an umbrella".
   Uses Open-Meteo (free, no account). Set `weather_city` (and `weather_region`) in your settings; without them Lion opens

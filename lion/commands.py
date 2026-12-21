@@ -16,9 +16,10 @@ from typing import Callable
 from urllib.parse import quote_plus
 
 from .folders import LATEST_IN, find_folder, newest_file
+from .system import BROWSERS
 from .closing import Confirmation, REFUSED_WORDS, close_process, exe_for_app, full, is_safe_exe
 from .config import ROOT, Shortcuts
-from .router import Command, normalize, parse
+from .router import Command, normalize, parse, web_address
 from .weather import WeatherClient, WeatherError
 from .spotify import NotConnected, SpotifyClient, SpotifyError
 from .timers import handle_timer
@@ -90,6 +91,11 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
             return f"I couldn't open the {key} folder: {error}"
         return f"Opening {key}."
 
+    address = web_address(cmd.target)
+    if address:                                                # a web address Lion has no shortcut for: Google it
+        opener(_google_url(shortcuts, address))
+        return f"Searching Google for {address}."
+
     match = find_game(cmd.target, shortcuts.steam_library)
     if match.status == "found":
         opener(f"steam://rungameid/{match.app_id}")
@@ -108,6 +114,16 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
             "config/shortcuts.toml. I saved it so you can teach me.")
 
 
+def _google_url(shortcuts: Shortcuts, query: str) -> str:
+    template = shortcuts.search.get("google") or "https://www.google.com/search?q={query}"
+    return template.format(query=quote_plus(query))
+
+
+def _is_browser(key: str, command: str) -> bool:
+    exe = (exe_for_app(command) or "").lower()
+    return exe in BROWSERS or any(name in key for name in ("opera", "chrome", "edge", "firefox", "brave", "vivaldi"))
+
+
 _FILE_MANAGERS = {"explorer", "explorer.exe"}
 _FILE_MANAGER_NAMES = {"my files", "file explorer", "files", "explorer", "windows explorer"}
 
@@ -119,6 +135,14 @@ def open_in(cmd: Command, shortcuts: Shortcuts, opener: Opener,
     app_key, app_command = _lookup(shortcuts.apps, cmd.query)
     if not app_command:
         app_key, app_command = _lookup(shortcuts.apps, app_name)
+    if not app_command and app_name.lower() == "google":       # "open example.tv on google"
+        site_key, url = _lookup(shortcuts.sites, cmd.target)
+        if url:
+            opener(url)
+            return f"Opening {site_key}."
+        shown = web_address(cmd.target) or cmd.target
+        opener(_google_url(shortcuts, shown))
+        return f"Searching Google for {shown}."
     if not app_command:
         log_unknown(f"open {cmd.target} in {cmd.query}", log_path)
         return f"I don't have an app called {app_name}. Add it under [apps] in config/shortcuts.toml."
@@ -141,6 +165,10 @@ def open_in(cmd: Command, shortcuts: Shortcuts, opener: Opener,
         if url and url.startswith(("http://", "https://")):
             launcher(app_command, url)
             return f"Opening {site_key} in {app_key}."
+        if _is_browser(app_key, app_command):                 # don't know the site: let Google find it
+            shown = web_address(cmd.target) or cmd.target
+            launcher(app_command, _google_url(shortcuts, shown))
+            return f"Searching Google for {shown} in {app_key}."
     except Exception as error:
         return f"I couldn't do that in {app_key}: {error}"
     log_unknown(f"open {cmd.target} in {cmd.query}", log_path)

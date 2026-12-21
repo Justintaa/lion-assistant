@@ -22,10 +22,26 @@ POLITE_START = re.compile(r"^(?:(?:can|could|would|will) you|i (?:want|need) you
 POLITE_END = re.compile(r"\s+(?:please|for me|now)$")
 
 
+# Endings that make "something.tv" look like a web address rather than the end of a sentence.
+TLDS = ("com|net|org|tv|io|gg|co|me|app|dev|ai|xyz|st|to|ly|us|uk|ca|info|live|stream|sx|fm|cc|ws|vip|club|site|"
+        "online|watch|ru|de|eu")
+_ADDRESS_DOT = re.compile(rf"\b([a-z0-9-]+)\.({TLDS})\b")
+_SPOKEN_ADDRESS = re.compile(rf"^[a-z0-9-]+(?: dot [a-z0-9-]+)*? dot (?:{TLDS})$")
+
+
+def web_address(target: str) -> str | None:
+    """"example dot tv" -> "example.tv" when the words look like a web address, else None."""
+    target = target.strip()
+    return target.replace(" dot ", ".") if _SPOKEN_ADDRESS.match(target) else None
+
+
 def normalize(text: str) -> str:
     """Lowercase, drop the wake word, politeness and punctuation, collapse whitespace."""
     text = text.strip().lower()
     text = WAKE_WORD.sub("", text)
+    text = re.sub(r"\bwww\.", "www dot ", text)
+    for _ in range(3):                                              # "www.example.com" has two dots
+        text = _ADDRESS_DOT.sub(r"\1 dot \2", text)
     text = re.sub(r"(\d)\.(\d)", r"\1 point \2", text)       # "1.5 hours" -> "1 point 5 hours"
     text = re.sub(r"\b([ap])\.m\.?", r"\1 m", text)            # "7 a.m." -> "7 a m"
     text = re.sub(r"[^\w\s'-]", " ", text)
