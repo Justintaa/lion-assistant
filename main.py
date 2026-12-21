@@ -1,4 +1,4 @@
-"""Lion. `python main.py` = text mode, `--voice` = push-to-talk, `--listen` = wake word. Add `--quiet` to turn off spoken replies."""
+"""Lion. `python main.py` = text mode, `--voice` = push-to-talk, `--listen` = wake word. `--tray` = background. Add `--quiet` to turn off spoken replies."""
 import argparse
 
 from lion import __version__
@@ -60,9 +60,14 @@ def listen_mode(shortcuts, quiet: bool = False) -> None:
     from lion.stt import Transcriber, build_prompt
     from lion.wakeword import WakeWordDetector
 
+    from lion.acknowledge import Acknowledger
+
     detector = WakeWordDetector(shortcuts.wake_word, shortcuts.wake_threshold)
     print("Loading the wake word model (the first run downloads it)...")
     detector.load()
+    speaker = make_speaker(shortcuts, quiet)
+    acknowledge = Acknowledger(speaker, shortcuts.wake_replies)
+    acknowledge.warm()
     try:
         with MicFrames(device=shortcuts.input_device) as frames:
             run_wake_loop(
@@ -71,19 +76,42 @@ def listen_mode(shortcuts, quiet: bool = False) -> None:
                 Transcriber(shortcuts.stt_model),
                 handler=lambda text: handle(text, shortcuts),
                 get_prompt=lambda: build_prompt(shortcuts),
-                speak=make_speaker(shortcuts, quiet).say,
+                speak=speaker.say,
+                beep=acknowledge,
             )
     except KeyboardInterrupt:
         print("\nGoodbye.")
+
+
+def tray_mode(shortcuts, quiet: bool = False) -> None:
+    from lion.background import already_running, redirect_output_to_log
+    from lion.tray import run_tray
+
+    if already_running():
+        print("Lion is already running (look for its icon in the system tray).")
+        return
+    redirect_output_to_log()                          # no console window, so output goes to logs/lion.log
+    run_tray(shortcuts, make_speaker, quiet)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Lion, a voice assistant for opening things on your PC.")
     parser.add_argument("--voice", action="store_true", help="talk to Lion with your microphone (push-to-talk)")
     parser.add_argument("--listen", action="store_true", help="always listen for the wake word, then take a command")
+    parser.add_argument("--tray", action="store_true", help="run in the background with a tray icon (no console window)")
+    parser.add_argument("--install-startup", action="store_true", help="start Lion in the background when you sign in")
+    parser.add_argument("--remove-startup", action="store_true", help="stop Lion starting automatically")
     parser.add_argument("--voices", action="store_true", help="list the voices Lion can speak with, then exit")
+    parser.add_argument("--say", nargs="?", const="Good evening. All systems are running normally.", metavar="TEXT",
+                        help="speak a sample sentence with your current voice settings, then exit (for tuning)")
     parser.add_argument("--quiet", action="store_true", help="don't speak replies out loud")
     args = parser.parse_args()
+
+    if args.install_startup or args.remove_startup:
+        from lion import startup
+
+        print(startup.install() if args.install_startup else startup.remove())
+        return
 
     if args.voices:
         from lion.speech import list_voices
@@ -94,8 +122,15 @@ def main() -> None:
             print('\nPut one in config/shortcuts.toml under [settings], for example: speech_voice = "' + voices[0] + '"')
         return
 
+    if args.say is not None:
+        make_speaker(load_shortcuts(), quiet=False).say(args.say, shorten=False)
+        return
+
     shortcuts = load_shortcuts()
     shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
+    if args.tray:
+        tray_mode(shortcuts, args.quiet)
+        return
     print(f"Lion v{__version__}. Found {len(shortcuts.steam_library)} Steam games.")
     if args.listen:
         listen_mode(shortcuts, args.quiet)

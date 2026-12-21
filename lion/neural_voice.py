@@ -17,6 +17,8 @@ DEFAULT_VOICE = "en_GB-alan-medium"
 
 
 LEAD_SILENCE = 0.10    # seconds of silence before speech: the sound card needs a moment to wake up
+MAX_CACHED_CHARS = 60      # short, repeated phrases ("Yes?") are kept so they play instantly
+MAX_CACHED_PHRASES = 32
 TAIL_SILENCE = 0.40    # seconds after: stops the last word being clipped when the device shuts off early
 
 
@@ -79,6 +81,7 @@ class PiperRunner:
         self._print = print_fn
         self.pitch = pitch
         self._voice = None
+        self._cache: dict[tuple[str, int], tuple[np.ndarray, int]] = {}
 
     def prepare(self) -> None:
         if self._voice is not None:
@@ -90,15 +93,34 @@ class PiperRunner:
             model = self.voice_dir / f"{self.voice_name}.onnx"
         self._voice = self._loader(model)
 
-    def __call__(self, text: str, rate: int) -> None:
+    def _render(self, text: str, rate: int):
+        """Turn text into padded audio plus the rate to play it at. Short phrases are remembered."""
+        key = (text, rate)
+        if key in self._cache:
+            return self._cache[key]
         self.prepare()
         factor = pitch_factor(self.pitch)
         chunks = list(self._voice.synthesize(text, self._config_factory(rate, factor)))
         if not chunks:
-            return
+            return None
         sample_rate = chunks[0].sample_rate
         speech = np.concatenate([np.asarray(chunk.audio_int16_array, dtype=np.int16) for chunk in chunks])
         audio = np.concatenate([np.zeros(int(sample_rate * LEAD_SILENCE), dtype=np.int16), speech,
                                 np.zeros(int(sample_rate * TAIL_SILENCE), dtype=np.int16)])
         # Playing at a different sample rate shifts the pitch (and speed, which length_scale already offset).
-        self._player(audio, int(sample_rate * factor))
+        result = (audio, int(sample_rate * factor))
+        if len(text) <= MAX_CACHED_CHARS:
+            if len(self._cache) >= MAX_CACHED_PHRASES:
+                self._cache.clear()
+            self._cache[key] = result
+        return result
+
+    def warm(self, phrases, rate: int) -> None:
+        """Prepare phrases ahead of time so they play instantly later."""
+        for phrase in phrases:
+            self._render(phrase, rate)
+
+    def __call__(self, text: str, rate: int) -> None:
+        rendered = self._render(text, rate)
+        if rendered is not None:
+            self._player(*rendered)

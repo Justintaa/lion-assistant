@@ -129,14 +129,17 @@ def capture_utterance(frames, *, samplerate: int = SAMPLE_RATE, speech_rms: floa
 
 def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], get_prompt: Callable[[], str],
                   beep: Callable[[], None] = default_beep, print_fn: Callable[[str], None] = print,
-                  capture: Callable = capture_utterance, speak: Callable[[str], object] | None = None) -> None:
-    """Listen for the wake word forever (or until `frames` ends). Ctrl+C to quit."""
+                  capture: Callable = capture_utterance, speak: Callable[[str], object] | None = None,
+                  should_stop: Callable[[], bool] | None = None) -> None:
+    """Listen for the wake word forever, until `frames` ends, or until `should_stop()` says so. Ctrl+C to quit."""
     print_fn("Loading the speech model (the first run downloads it)...")
     transcriber.load()
     print_fn(f'Listening for "{detector.label}". Wait for the beep, then say a command. Press Ctrl+C to quit.')
     print_fn("Audio is only kept for a few seconds after the wake word, in memory, and is never saved.")
 
     for frame in frames:
+        if should_stop and should_stop():
+            return
         if not detector.process(frame):
             continue
 

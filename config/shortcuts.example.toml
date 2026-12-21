@@ -44,6 +44,8 @@ google = "https://www.google.com/search?q={query}"
 # piper_voice = "en_GB-alan-medium"
 # Deeper or higher voice: negative numbers are deeper (try -6 to -12), positive are higher. 0 = unchanged.
 # speech_pitch = 0
+# What Lion says when it hears its name. Make the list empty ([]) to go back to a beep.
+# wake_replies = ["Yes?", "Yes, sir?", "What's up?", "Go ahead."]
 
 [steam]            # optional nicknames, e.g. "open cs2 on steam"; value is the Steam app id
 # Installed games are found automatically. Use this for short names or games Lion can't see.

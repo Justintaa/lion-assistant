@@ -77,6 +77,14 @@ class FallbackRunner:
         self._print = print_fn
         self.using_backup = False
 
+    def warm(self, phrases, rate: int) -> None:
+        """Get the natural voice ready for these phrases. A failure here is not fatal: they just play slower."""
+        if not self.using_backup and hasattr(self._primary, "warm"):
+            try:
+                self._primary.warm(phrases, rate)
+            except Exception as error:
+                self._print(f"Couldn't prepare the voice ahead of time ({error}).")
+
     def __call__(self, text: str, rate: int) -> None:
         if not self.using_backup:
             try:
@@ -97,9 +105,15 @@ class Speaker:
         self.rate = max(-10, min(10, int(rate)))        # -10 slowest ... 10 fastest
         self._runner = runner or make_powershell_runner(voice)
 
-    def say(self, reply: str) -> bool:
+    def warm(self, phrases) -> None:
+        """Ask the voice to prepare short phrases in advance, if it can."""
+        warm = getattr(self._runner, "warm", None)
+        if self.enabled and warm:
+            warm(list(phrases), self.rate)
+
+    def say(self, reply: str, shorten: bool = True) -> bool:
         """Speak a reply. Returns False (and turns itself off) if speaking isn't possible on this PC."""
-        text = spoken_version(reply)
+        text = spoken_version(reply) if shorten else re.sub(r"\s+", " ", reply).strip()
         if not self.enabled or not text:
             return False
         try:

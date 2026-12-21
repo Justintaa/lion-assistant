@@ -93,3 +93,11 @@ def test_tricky_voice_names_cannot_inject_commands(monkeypatch):
     nasty = "x'; Remove-Item C:\\ -Recurse; '"
     speech.make_powershell_runner(nasty)("Hi.", 0)
     assert nasty not in " ".join(calls["cmd"])
+
+
+def test_say_can_skip_shortening_for_voice_previews():
+    calls = []
+    speaker = Speaker(runner=lambda text, rate: calls.append(text))
+    speaker.say("Good evening. All systems are running normally.", shorten=False)
+    speaker.say("Good evening. All systems are running normally.")
+    assert calls == ["Good evening. All systems are running normally.", "Good evening."]

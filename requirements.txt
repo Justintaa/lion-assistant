@@ -5,3 +5,5 @@ sounddevice>=0.5
 faster-whisper>=1.1
 openwakeword==0.6.0
 piper-tts==1.9.2
+pystray==0.19.5
+Pillow>=10.1

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.1
+- When it hears its name Lion now says a short phrase ("Yes?", "Yes, sir?", "What's up?", "Go ahead.") instead of beeping
+- The phrases are prepared at startup so they play instantly; set your own with `wake_replies`, or `[]` for the old beep
+- Falls back to the beep if speech isn't available
+
+## 0.8.0
+- Background mode: `python main.py --tray` (or double-click `start-lion-background.bat`) runs Lion with no
+  console window and a system tray icon: green while listening, grey while muted
+- Tray menu: mute listening, open the Lion folder, open the log, quit. Muting closes the microphone completely
+- Output goes to `logs/lion.log` instead of a console
+- `--install-startup` starts Lion in the background when you sign in to Windows; `--remove-startup` undoes it
+- Only one copy runs at a time, and a missing or unplugged microphone is retried instead of crashing
+
+## 0.7.2
+- `python main.py --say` speaks a sample sentence with your current voice settings, for tuning the voice
+  (`--say "any text"` speaks your own sentence)
+
 ## 0.7.1
 - Fixed the last word of spoken replies being cut off: speech now has a little silence before and after it
 - New `speech_pitch` setting makes the natural voice deeper (negative) or higher (positive)
