@@ -18,7 +18,9 @@ CONFIG_DIR = ROOT / "config"
 class Shortcuts:
     sites: dict[str, str] = field(default_factory=dict)    # "youtube" -> URL
     search: dict[str, str] = field(default_factory=dict)   # "amazon"  -> URL with {query}
-    steam: dict[str, int] = field(default_factory=dict)    # "warframe" -> Steam app id
+    steam: dict[str, int] = field(default_factory=dict)    # "warframe" -> Steam app id (your overrides)
+    steam_library: dict[str, int] = field(default_factory=dict)  # found by scanning Steam (not from this file)
+    steam_path: str | None = None                          # optional: where Steam is installed
 
 
 def load_shortcuts(path: Path | None = None) -> Shortcuts:
@@ -31,4 +33,5 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         sites={k.lower(): v for k, v in data.get("sites", {}).items()},
         search={k.lower(): v for k, v in data.get("search", {}).items()},
         steam={k.lower(): int(v) for k, v in data.get("steam", {}).items()},
+        steam_path=data.get("settings", {}).get("steam_path"),
     )

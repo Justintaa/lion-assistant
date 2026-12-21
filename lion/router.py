@@ -13,7 +13,7 @@ WAKE_WORD = re.compile(r"^(?:hey|ok|okay)\s+(?:lion|jarvis)\b\s*", re.IGNORECASE
 
 @dataclass(frozen=True)
 class Command:
-    kind: str            # "steam", "search", or "open"
+    kind: str            # "scan", "steam", "search", or "open"
     target: str          # game name, site name, or shortcut name
     query: str = ""      # only used by "search"
 
@@ -28,6 +28,7 @@ def normalize(text: str) -> str:
 
 # Order matters: the first pattern that matches wins.
 PATTERNS: list[tuple[str, re.Pattern]] = [
+    ("scan", re.compile(r"^(?:rescan|scan|refresh|update|reload)\s+(?:my\s+)?(?:steam\s+)?(?:games|library)(?:\s+library)?$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),
     ("open", re.compile(r"^(?:open|go to|pull up|launch)\s+(?P<target>.+)$")),
@@ -41,5 +42,5 @@ def parse(text: str) -> Command | None:
         match = pattern.match(cleaned)
         if match:
             groups = match.groupdict()
-            return Command(kind=kind, target=groups["target"].strip(), query=groups.get("query", "").strip())
+            return Command(kind=kind, target=groups.get("target", "").strip(), query=groups.get("query", "").strip())
     return None

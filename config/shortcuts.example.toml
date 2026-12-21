@@ -10,6 +10,11 @@ amazon = "https://www.amazon.com/s?k={query}"
 youtube = "https://www.youtube.com/results?search_query={query}"
 google = "https://www.google.com/search?q={query}"
 
-[steam]            # "open <name> on steam"; value is the Steam app id
+[settings]
+# Lion finds your installed Steam games automatically. Only set this if it can't find Steam:
+# steam_path = "D:\\Games\\Steam"
+
+[steam]            # optional nicknames, e.g. "open cs2 on steam"; value is the Steam app id
+# Installed games are found automatically. Use this for short names or games Lion can't see.
 # Find an app id in the game's store page URL: store.steampowered.com/app/<id>/
 warframe = 230410

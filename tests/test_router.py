@@ -38,3 +38,9 @@ def test_steam_wins_over_generic_open():
 def test_unknown_sentence_returns_none():
     assert parse("what is the weather like") is None
     assert parse("") is None
+
+
+def test_scan_commands():
+    assert parse("rescan games") == Command("scan", "")
+    assert parse("Hey Lion, scan my steam games") == Command("scan", "")
+    assert parse("refresh library") == Command("scan", "")

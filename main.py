@@ -1,11 +1,15 @@
 """Text-only Lion (Stage 1). Type commands; audio comes in a later step."""
 from lion.commands import handle
+from lion import __version__
 from lion.config import load_shortcuts
+from lion.steam_scan import scan_steam_library
 
 
 def main() -> None:
     shortcuts = load_shortcuts()
-    print("Lion v0.0.1 (text mode). Type a command, or 'quit' to exit.")
+    shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
+    print(f"Lion v{__version__} (text mode). Found {len(shortcuts.steam_library)} Steam games.")
+    print("Type a command, or 'quit' to exit.")
     while True:
         try:
             text = input("lion> ").strip()

@@ -14,6 +14,7 @@ from urllib.parse import quote_plus
 
 from .config import ROOT, Shortcuts
 from .router import Command, parse
+from .steam_scan import find_game, normalize_name, scan_steam_library
 
 Opener = Callable[[str], object]
 UNKNOWN_LOG = ROOT / "logs" / "unknown_commands.log"
@@ -28,11 +29,32 @@ def open_site(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
 
 
 def open_steam_game(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
-    app_id = shortcuts.steam.get(cmd.target)
-    if app_id is None:
-        return f"I don't know the Steam game '{cmd.target}'. Add its app id under [steam] in config/shortcuts.toml."
-    opener(f"steam://rungameid/{app_id}")
-    return f"Launching {cmd.target} on Steam."
+    wanted = normalize_name(cmd.target)
+
+    # 1) Your own shortcuts.toml entries always win (handy for nicknames like "cs2").
+    manual = {normalize_name(name): app_id for name, app_id in shortcuts.steam.items()}
+    if wanted in manual:
+        opener(f"steam://rungameid/{manual[wanted]}")
+        return f"Launching {cmd.target} on Steam."
+
+    # 2) Otherwise look through the games found on this PC.
+    match = find_game(cmd.target, shortcuts.steam_library)
+    if match.status == "found":
+        opener(f"steam://rungameid/{match.app_id}")
+        return f"Launching {match.name} on Steam."
+    if match.status == "ambiguous":
+        return f"Which one did you mean? {', '.join(match.options)}. Try saying more of the name."
+    return (f"I couldn't find '{cmd.target}' in your Steam library. If it's installed, say 'rescan games'. "
+            "You can also add a nickname under [steam] in config/shortcuts.toml.")
+
+
+def rescan_games(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
+    shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
+    count = len(shortcuts.steam_library)
+    if count == 0:
+        return ("I couldn't find any Steam games. Is Steam installed? "
+                "You can set steam_path under [settings] in config/shortcuts.toml.")
+    return f"Found {count} Steam games."
 
 
 def web_search(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -43,7 +65,7 @@ def web_search(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     return f"Searching {cmd.target} for {cmd.query}."
 
 
-HANDLERS = {"steam": open_steam_game, "search": web_search, "open": open_site}
+HANDLERS = {"scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_site}
 
 
 def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
