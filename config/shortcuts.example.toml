@@ -1,0 +1,15 @@
+# Example shortcuts. Copy this file to config/shortcuts.toml and make it yours.
+# config/shortcuts.toml is gitignored, so your personal links never get committed.
+
+[sites]            # "open <name>"
+youtube = "https://www.youtube.com"
+github = "https://github.com"
+
+[search]           # "search <thing> on <name>"; {query} is filled in for you
+amazon = "https://www.amazon.com/s?k={query}"
+youtube = "https://www.youtube.com/results?search_query={query}"
+google = "https://www.google.com/search?q={query}"
+
+[steam]            # "open <name> on steam"; value is the Steam app id
+# Find an app id in the game's store page URL: store.steampowered.com/app/<id>/
+warframe = 230410

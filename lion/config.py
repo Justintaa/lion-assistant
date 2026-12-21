@@ -1,0 +1,34 @@
+"""Loads your personal shortcuts.
+
+Looks for config/shortcuts.toml first (your private file, gitignored) and
+falls back to config/shortcuts.example.toml so a fresh clone still works.
+Needs Python 3.11+ (tomllib is in the standard library).
+"""
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG_DIR = ROOT / "config"
+
+
+@dataclass
+class Shortcuts:
+    sites: dict[str, str] = field(default_factory=dict)    # "youtube" -> URL
+    search: dict[str, str] = field(default_factory=dict)   # "amazon"  -> URL with {query}
+    steam: dict[str, int] = field(default_factory=dict)    # "warframe" -> Steam app id
+
+
+def load_shortcuts(path: Path | None = None) -> Shortcuts:
+    if path is None:
+        private = CONFIG_DIR / "shortcuts.toml"
+        path = private if private.exists() else CONFIG_DIR / "shortcuts.example.toml"
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    return Shortcuts(
+        sites={k.lower(): v for k, v in data.get("sites", {}).items()},
+        search={k.lower(): v for k, v in data.get("search", {}).items()},
+        steam={k.lower(): int(v) for k, v in data.get("steam", {}).items()},
+    )

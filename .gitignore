@@ -1,0 +1,11 @@
+# Personal and private: never commit these
+config/shortcuts.toml
+logs/
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
