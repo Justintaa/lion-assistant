@@ -15,10 +15,10 @@ PROMPT_LIMIT = 400             # characters; Whisper only reads a short prompt
 def build_prompt(shortcuts: Shortcuts, limit: int = PROMPT_LIMIT) -> str:
     """Hint text that nudges Whisper toward the words you actually say (game names, sites)."""
     names: list[str] = []
-    for name in [*shortcuts.steam, *shortcuts.steam_library, *shortcuts.sites, *shortcuts.search]:
+    for name in [*shortcuts.apps, *shortcuts.steam, *shortcuts.steam_library, *shortcuts.sites, *shortcuts.search]:
         if name not in names:
             names.append(name)
-    prompt = "Commands: open a game on Steam, search for something on Amazon, open YouTube. Names: "
+    prompt = "Commands: open an app, open a game on Steam, search for something on Amazon, open YouTube. Names: "
     for name in names:
         if len(prompt) + len(name) + 2 > limit:
             break

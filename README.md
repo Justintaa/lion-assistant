@@ -39,6 +39,15 @@ Enter, audio lives in memory only, and it is thrown away after it is transcribed
 Use Python 3.13 or 3.14. If Lion mishears you, set `stt_model = "small.en"` under `[settings]`
 in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unknown_commands.log`.
 
+## Opening programs
+
+Add programs under `[apps]` in `config/shortcuts.toml` (your private file), then say "open VS Code" or
+"launch Discord". "Open X" checks your apps first, then websites, then installed Steam games. Anything
+it can't find is written to `logs/unknown_commands.log` so you know what to teach it next.
+Say "what can you do" to hear what it knows.
+
+Apps only ever start from paths you wrote in your own config; speech just picks a name from that list.
+
 ## Wake word mode
 
 ```

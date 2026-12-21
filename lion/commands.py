@@ -6,6 +6,8 @@ Windows also handles steam:// links.
 """
 from __future__ import annotations
 
+import os
+import subprocess
 import webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -20,12 +22,66 @@ Opener = Callable[[str], object]
 UNKNOWN_LOG = ROOT / "logs" / "unknown_commands.log"
 
 
+def launch_app(command: str) -> None:
+    """Start a program on this PC. `command` always comes from your own shortcuts file, never from speech."""
+    if hasattr(os, "startfile"):
+        try:
+            os.startfile(command)       # handles .exe paths, links like ms-settings:, and programs on PATH
+            return
+        except OSError:
+            pass
+    subprocess.Popen(command, shell=True)   # last resort, e.g. command-line launchers like `code`
+
+
+def _lookup(table: dict, name: str):
+    """Find `name` in a shortcuts table, ignoring case, spaces and punctuation ("vscode" matches "vs code")."""
+    squished = normalize_name(name).replace(" ", "")
+    for key, value in table.items():
+        if normalize_name(key).replace(" ", "") == squished:
+            return key, value
+    return None, None
+
+
+def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
+                launcher: Callable[[str], object] = launch_app, log_path: Path = UNKNOWN_LOG) -> str:
+    """"open X": a program from [apps], then a website from [sites], then an installed Steam game."""
+    key, command = _lookup(shortcuts.apps, cmd.target)
+    if command:
+        try:
+            launcher(command)
+        except Exception as error:
+            return f"I couldn't start {key}: {error}. Check its path under [apps] in config/shortcuts.toml."
+        return f"Opening {key}."
+
+    key, url = _lookup(shortcuts.sites, cmd.target)
+    if url:
+        opener(url)
+        return f"Opening {key}."
+
+    match = find_game(cmd.target, shortcuts.steam_library)
+    if match.status == "found":
+        opener(f"steam://rungameid/{match.app_id}")
+        return f"Launching {match.name} on Steam."
+    if match.status == "ambiguous":
+        return f"Which one did you mean? {', '.join(match.options)}. Try saying more of the name."
+
+    log_unknown(f"open {cmd.target}", log_path)
+    return (f"I don't have a shortcut called '{cmd.target}'. Add it under [apps] or [sites] in "
+            "config/shortcuts.toml. I saved it so you can teach me.")
+
+
 def open_site(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
-    url = shortcuts.sites.get(cmd.target)
-    if not url:
-        return f"I don't have a shortcut called '{cmd.target}'. Add it under [sites] in config/shortcuts.toml."
-    opener(url)
-    return f"Opening {cmd.target}."
+    """Kept for compatibility; open_target is what "open X" uses now."""
+    return open_target(cmd, shortcuts, opener)
+
+
+def show_help(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
+    def names(table) -> str:
+        return ", ".join(sorted(table)) or "none yet"
+
+    return (f"Apps: {names(shortcuts.apps)}. Sites: {names(shortcuts.sites)}. "
+            f"Search on: {names(shortcuts.search)}. Steam games found: {len(shortcuts.steam_library)}. "
+            "Say 'open <name>', 'search <thing> on <site>', or 'open <game> on steam'.")
 
 
 def open_steam_game(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -65,7 +121,7 @@ def web_search(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     return f"Searching {cmd.target} for {cmd.query}."
 
 
-HANDLERS = {"scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_site}
+HANDLERS = {"help": show_help, "scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_target}
 
 
 def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
@@ -76,9 +132,11 @@ def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
 
 
 def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
-           log_path: Path = UNKNOWN_LOG) -> str:
+           log_path: Path = UNKNOWN_LOG, launcher: Callable[[str], object] = launch_app) -> str:
     cmd = parse(text)
     if cmd is None:
         log_unknown(text, log_path)
         return "Sorry, I don't know how to do that yet. I saved it so you can teach me."
+    if cmd.kind == "open":
+        return open_target(cmd, shortcuts, opener, launcher, log_path)
     return HANDLERS[cmd.kind](cmd, shortcuts, opener)

@@ -13,7 +13,7 @@ WAKE_WORD = re.compile(r"^(?:hey|ok|okay)\s+(?:lion|jarvis)\b\s*", re.IGNORECASE
 
 @dataclass(frozen=True)
 class Command:
-    kind: str            # "scan", "steam", "search", or "open"
+    kind: str            # "help", "scan", "steam", "search", or "open"
     target: str          # game name, site name, or shortcut name
     query: str = ""      # only used by "search"
 
@@ -28,6 +28,7 @@ def normalize(text: str) -> str:
 
 # Order matters: the first pattern that matches wins.
 PATTERNS: list[tuple[str, re.Pattern]] = [
+    ("help", re.compile(r"^(?:help|what can you do|what do you know|list (?:my )?(?:commands|shortcuts|apps)|what commands do you (?:have|know))$")),
     ("scan", re.compile(r"^(?:rescan|scan|refresh|update|reload)\s+(?:my\s+)?(?:steam\s+)?(?:games|library)(?:\s+library)?$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),

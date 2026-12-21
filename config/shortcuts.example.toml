@@ -5,6 +5,16 @@
 youtube = "https://www.youtube.com"
 github = "https://github.com"
 
+[apps]             # "open <name>" starts a program on this PC. Use the full path to its .exe
+# Find a path: right-click the program's shortcut, then Properties, then copy "Target".
+# Single quotes mean backslashes are taken literally.
+# "vs code" = 'C:\Users\YOU\AppData\Local\Programs\Microsoft VS Code\Code.exe'
+# discord = '"C:\Users\YOU\AppData\Local\Discord\Update.exe" --processStart Discord.exe'
+# Some things work by name or link: notepad = "notepad", settings = "ms-settings:", calculator = "calc"
+notepad = "notepad"
+calculator = "calc"
+settings = "ms-settings:"
+
 [search]           # "search <thing> on <name>"; {query} is filled in for you
 amazon = "https://www.amazon.com/s?k={query}"
 youtube = "https://www.youtube.com/results?search_query={query}"

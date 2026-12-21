@@ -17,3 +17,9 @@ def test_wake_word_settings_have_sensible_defaults():
     assert s.wake_word == "hey_jarvis"
     assert s.wake_threshold == 0.5
     assert s.input_device is None
+
+
+def test_apps_section_is_loaded(tmp_path):
+    path = tmp_path / "s.toml"
+    path.write_text("[apps]\n\"VS Code\" = 'C:\\Code\\Code.exe'\n", encoding="utf-8")
+    assert load_shortcuts(path).apps == {"vs code": r"C:\Code\Code.exe"}

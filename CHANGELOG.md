@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+- Open programs on your PC: add them under `[apps]` in `config/shortcuts.toml`, then say "open VS Code"
+- "Open X" now checks apps, then websites, then your installed Steam games, so "launch Minecraft" works for Steam games without saying "on Steam"
+- Names match loosely: "vscode" and "vs code" are the same thing
+- Anything Lion can't find for "open X" is saved to `logs/unknown_commands.log`, so you can see what to add
+- New "what can you do" / "help" command lists your apps, sites and games
+- Speech hints now include your app names
+
 ## 0.3.0
 - Wake word mode: `python main.py --listen`. Say "hey jarvis", wait for the beep, then say a command
 - Local wake word detection with openWakeWord; no audio leaves the PC

@@ -61,3 +61,72 @@ def test_unknown_command_is_logged(tmp_path):
     log = (tmp_path / "unknown.log").read_text()
     assert "do a backflip" in log
     assert "saved" in reply
+
+
+# ------------------------------------------------------------ v0.4.0: apps, help, logging
+def apps_shortcuts():
+    return Shortcuts(
+        sites={"youtube": "https://www.youtube.com"},
+        apps={"vs code": r"C:\Code\Code.exe", "minecraft": "mc-launcher"},
+        steam_library={"hades": 1145360, "portal 2": 620, "portal": 400},
+    )
+
+
+def run_open(text, tmp_path, shortcuts=None, launcher=None):
+    opened, launched = [], []
+    reply = handle(text, shortcuts or apps_shortcuts(), opener=opened.append,
+                   log_path=tmp_path / "unknown.log", launcher=launcher or launched.append)
+    return reply, opened, launched
+
+
+def test_open_app_launches_the_program(tmp_path):
+    reply, opened, launched = run_open("open vs code", tmp_path)
+    assert launched == [r"C:\Code\Code.exe"] and opened == []
+    assert reply == "Opening vs code."
+
+
+def test_app_names_match_loosely(tmp_path):
+    for phrase in ("hey jarvis, open VSCode.", "launch vs-code", "open VS Code"):
+        _, _, launched = run_open(phrase, tmp_path)
+        assert launched == [r"C:\Code\Code.exe"], phrase
+
+
+def test_apps_win_over_sites(tmp_path):
+    shortcuts = Shortcuts(sites={"music": "https://x.test"}, apps={"music": "spotify"})
+    _, opened, launched = run_open("open music", tmp_path, shortcuts)
+    assert launched == ["spotify"] and opened == []
+
+
+def test_open_falls_back_to_a_site(tmp_path):
+    _, opened, launched = run_open("open youtube", tmp_path)
+    assert opened == ["https://www.youtube.com"] and launched == []
+
+
+def test_open_falls_back_to_a_steam_game_without_saying_steam(tmp_path):
+    reply, opened, launched = run_open("launch hades", tmp_path)
+    assert opened == ["steam://rungameid/1145360"] and launched == []
+    assert "Hades" in reply or "hades" in reply
+
+
+def test_open_ambiguous_game_asks_which_one(tmp_path):
+    reply, opened, launched = run_open("open portal", tmp_path, Shortcuts(steam_library={"portal 2": 620, "portal 2 beta": 621}))
+    assert "Which one" in reply and opened == [] and launched == []
+
+
+def test_unknown_open_is_logged_so_you_can_teach_it(tmp_path):
+    reply, opened, launched = run_open("open photoshop", tmp_path)
+    assert "[apps]" in reply and opened == [] and launched == []
+    assert "open photoshop" in (tmp_path / "unknown.log").read_text()
+
+
+def test_launch_failure_is_reported_not_raised(tmp_path):
+    def broken(command):
+        raise FileNotFoundError("not found")
+
+    reply, _, _ = run_open("open vs code", tmp_path, launcher=broken)
+    assert "couldn't start" in reply and "[apps]" in reply
+
+
+def test_help_lists_what_lion_knows(tmp_path):
+    reply, _, launched = run_open("what can you do", tmp_path)
+    assert "vs code" in reply and "youtube" in reply and "3" in reply and launched == []

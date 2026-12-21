@@ -44,3 +44,8 @@ def test_scan_commands():
     assert parse("rescan games") == Command("scan", "")
     assert parse("Hey Lion, scan my steam games") == Command("scan", "")
     assert parse("refresh library") == Command("scan", "")
+
+
+def test_help_commands():
+    for phrase in ("help", "what can you do", "hey jarvis, what can you do?", "list my apps"):
+        assert parse(phrase).kind == "help", phrase
