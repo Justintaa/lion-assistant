@@ -129,7 +129,7 @@ def capture_utterance(frames, *, samplerate: int = SAMPLE_RATE, speech_rms: floa
 
 def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], get_prompt: Callable[[], str],
                   beep: Callable[[], None] = default_beep, print_fn: Callable[[str], None] = print,
-                  capture: Callable = capture_utterance) -> None:
+                  capture: Callable = capture_utterance, speak: Callable[[str], object] | None = None) -> None:
     """Listen for the wake word forever (or until `frames` ends). Ctrl+C to quit."""
     print_fn("Loading the speech model (the first run downloads it)...")
     transcriber.load()
@@ -150,7 +150,10 @@ def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], 
                 print_fn("I didn't catch a command.")
             else:
                 print_fn(f'Heard: "{text}"')
-                print_fn(handler(text))
+                reply = handler(text)
+                print_fn(reply)
+                if speak:
+                    speak(reply)            # blocks until finished; the microphone is drained right after
         except Exception as error:          # keep listening no matter what one command did
             print_fn(f"Something went wrong with that command: {error}")
         frames.drain()

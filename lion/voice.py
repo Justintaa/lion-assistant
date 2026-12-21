@@ -7,7 +7,8 @@ QUIT_WORDS = {"q", "quit", "exit"}
 
 
 def run_voice_loop(recorder, transcriber, handler: Callable[[str], str], get_prompt: Callable[[], str],
-                   input_fn: Callable[[str], str] = input, print_fn: Callable[[str], None] = print) -> None:
+                   input_fn: Callable[[str], str] = input, print_fn: Callable[[str], None] = print,
+                   speak: Callable[[str], object] | None = None) -> None:
     """`handler` turns heard text into a reply (and does the action); `get_prompt` gives Whisper hints."""
     print_fn("Loading the speech model (the first run downloads it)...")
     transcriber.load()
@@ -26,4 +27,7 @@ def run_voice_loop(recorder, transcriber, handler: Callable[[str], str], get_pro
             print_fn("I didn't hear anything. Try again a little closer or louder.")
             continue
         print_fn(f'Heard: "{text}"')
-        print_fn(handler(text))
+        reply = handler(text)
+        print_fn(reply)
+        if speak:
+            speak(reply)

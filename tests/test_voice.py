@@ -65,3 +65,12 @@ def test_nothing_heard_does_not_run_a_command():
 def test_several_commands_in_a_row():
     _, _, handled, _ = run(["", "", "", "", "quit"], ["open youtube", "rescan games"])
     assert handled == ["open youtube", "rescan games"]
+
+
+def test_replies_are_spoken_when_a_speaker_is_given():
+    inputs = iter(["", "", "q"])
+    spoken = []
+    run_voice_loop(FakeRecorder(), FakeTranscriber(["open youtube"]), lambda t: f"did: {t}",
+                   get_prompt=lambda: "", input_fn=lambda _: next(inputs), print_fn=lambda _: None,
+                   speak=spoken.append)
+    assert spoken == ["did: open youtube"]

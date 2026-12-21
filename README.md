@@ -39,6 +39,12 @@ Enter, audio lives in memory only, and it is thrown away after it is transcribed
 Use Python 3.13 or 3.14. If Lion mishears you, set `stt_model = "small.en"` under `[settings]`
 in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unknown_commands.log`.
 
+## Spoken replies
+
+In voice and wake word modes Lion answers out loud with the voice built into Windows (nothing to install,
+works offline). Use `--quiet` to turn it off, or set `speak = false` and `speech_rate` under `[settings]`.
+Replies are shortened for speaking, and Lion finishes talking before it listens again, so it never hears itself.
+
 ## Opening programs
 
 Add programs under `[apps]` in `config/shortcuts.toml` (your private file), then say "open VS Code" or

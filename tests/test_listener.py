@@ -204,3 +204,27 @@ def test_micframes_drain_discards_waiting_audio():
         mic.drain()
         holder["callback"](np.full((FRAME_SAMPLES, 1), 4, dtype=np.int16), FRAME_SAMPLES, None, None)
         assert next(mic)[0] == 4
+
+
+def test_wake_loop_speaks_the_reply_before_listening_again():
+    frames = FakeFrames(COMMAND + [QUIET] * 3)
+    spoken, events = [], []
+    original_drain = frames.drain
+    frames.drain = lambda: (events.append("drain"), original_drain())[1]
+    run_wake_loop(frames, FakeDetector(), FakeTranscriber(["open youtube"]), lambda t: f"did: {t}",
+                  get_prompt=lambda: "", beep=lambda: None, print_fn=lambda _: None,
+                  speak=lambda reply: (spoken.append(reply), events.append("speak")))
+    assert spoken == ["did: open youtube"]
+    assert events.index("speak") < len(events) - 1 and events[-1] == "drain"   # drained after speaking
+
+
+def test_failed_commands_are_not_spoken():
+    frames = FakeFrames(COMMAND)
+    spoken = []
+
+    def boom(text):
+        raise RuntimeError("x")
+
+    run_wake_loop(frames, FakeDetector(), FakeTranscriber(["one"]), boom, get_prompt=lambda: "",
+                  beep=lambda: None, print_fn=lambda _: None, speak=spoken.append)
+    assert spoken == []
