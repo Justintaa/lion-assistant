@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.11.1
+- Questions Lion has no command for ("how big is America?", "who won the Super Bowl") and "google ..." now open a Google
+  search in your browser. Only things that start like a question (how, what, who, why, when, where, is, can, ...) and
+  have at least three words. Everything else is still logged to `logs/unknown_commands.log`.
+
+## 0.11.0
+- **"Play <song or artist> on Spotify" now really plays** (Spotify Premium). One-time setup: `main.py --spotify-login`
+  walks you through making a free Spotify developer app and logging in. Uses Spotify's official API with PKCE login, so
+  no client secret and no password are ever stored. "Play X by Y" picks that exact song. If Spotify is closed, Lion opens it.
+  Without the setup, "play" still falls back to opening Spotify's search. "Search X on Spotify" always just searches.
+
+## 0.10.1
+- "Search <song or artist> on Spotify" works the same as "play <it> on Spotify"
+
+## 0.10.0
+- **Timers, alarms and reminders** by voice: "set a timer for 5 minutes", "set an alarm for 7 AM", "wake me up at 6:30",
+  "remind me to call mom at 5 PM", "remind me about dinner tomorrow". Also "what timers do I have", "how much time is left",
+  "cancel the timer", "cancel all timers". Lion chimes and speaks when one goes off, even while listening is muted.
+  They are saved in `data/reminders.json` (private, gitignored), so a restart doesn't lose them. Anything that went off
+  while Lion was closed is announced the next time it starts.
+- **"Play <song> on Spotify"** opens Spotify's search for it (Spotify doesn't let other programs press play).
+- **"Close <app>"** for apps in your `[apps]` list. Lion always asks "Close X?" and waits for a yes. It asks Windows to
+  close the app politely, never forces it, and refuses Windows itself ("close everything" is not allowed).
+- Understands "1.5 hours", "7 a.m." and stray dashes in what Whisper hears.
+
+## 0.9.1
+- Polite phrasing works: "can you check the date?", "could you please open Discord", "lock my computer please"
+- "check the date/time" and "locked computer" (a common mishearing) are understood
+- "Start", "launch", "run", "load", "fire up", "boot up" and "bring up" now work like "open" for apps, sites and games
+  ("start VS Code", "fire up Discord")
+
+## 0.9.0
+- Custom wake phrase with no training: `wake_engine = "vosk"` and `wake_phrase = "hey lion"` (Vosk offline recognition limited to your phrase)
+- `wake_word` can also point at your own trained openWakeWord model file (`.onnx`)
+- Default is still "hey jarvis"; switch back any time by removing the two lines
+
 ## 0.8.1
 - When it hears its name Lion now says a short phrase ("Yes?", "Yes, sir?", "What's up?", "Go ahead.") instead of beeping
 - The phrases are prepared at startup so they play instantly; set your own with `wake_replies`, or `[]` for the old beep

@@ -15,8 +15,11 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote_plus
 
+from .closing import Confirmation, close_process, exe_for_app, is_safe_exe, REFUSED_WORDS
 from .config import ROOT, Shortcuts
 from .router import Command, parse
+from .spotify import NotConnected, SpotifyClient, SpotifyError
+from .timers import handle_timer
 from .steam_scan import find_game, normalize_name, scan_steam_library
 from .system import SystemControl
 
@@ -101,6 +104,40 @@ def run_system(cmd: Command, system: SystemControl) -> str:
         return f"That didn't work: {error}"
 
 
+def play_on_spotify(cmd: Command, shortcuts: Shortcuts, opener: Opener, spotify=None) -> str:
+    """"play X on Spotify" plays it if Spotify is connected; otherwise (and for "search X") it opens Spotify's search."""
+    def search_page() -> None:
+        opener(f"spotify:search:{quote_plus(cmd.query)}")
+
+    if cmd.target != "play" or not (spotify or shortcuts.spotify_client_id):
+        search_page()
+        return f"Searching Spotify for {cmd.query}. Press play when it opens."
+    client = spotify or SpotifyClient(shortcuts.spotify_client_id)
+    try:
+        return client.play(cmd.query, opener)
+    except NotConnected:
+        search_page()
+        return f"Spotify isn't connected yet, so I searched for {cmd.query} instead. Run the Spotify login once to fix that."
+    except SpotifyError as error:
+        return str(error)
+
+
+def close_app(cmd: Command, shortcuts: Shortcuts, confirm: Confirmation, closer=close_process) -> str:
+    name = cmd.target.strip()
+    bare = re.sub(r"^(?:the|my)\s+", "", name)               # "close my files" can mean an app called "my files"
+    if name in REFUSED_WORDS or bare in REFUSED_WORDS:
+        return "I won't close that by voice. Tell me one app by name."
+    key, command = _lookup(shortcuts.apps, name)
+    if not key:
+        key, command = _lookup(shortcuts.apps, bare)
+    if not key:
+        return f"I only close apps from your shortcuts list, and I don't have one called {bare}."
+    exe = exe_for_app(command)
+    if not exe or not is_safe_exe(exe):
+        return f"I'm not sure how to close {key} safely, so I won't."
+    return confirm.ask(f"Close {key}?", on_yes=lambda: closer(exe, key), on_no=f"Okay, leaving {key} open.")
+
+
 def show_help(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     def names(table) -> str:
         return ", ".join(sorted(table)) or "none yet"
@@ -109,7 +146,8 @@ def show_help(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
             f"Search on: {names(shortcuts.search)}. Steam games found: {len(shortcuts.steam_library)}. "
             "Say 'open <name>', 'search <thing> on <site>', 'open <game> on steam', 'volume up', "
             "'set volume to 40', 'mute', 'pause', 'next song', 'lock the computer', 'take a screenshot', "
-            "'show desktop', or 'what time is it'.")
+            "'show desktop', 'what time is it', 'set a timer for 5 minutes', 'wake me up at 7 AM', "
+            "'remind me to call mom at 5 PM', 'what timers do I have', 'play <song> on Spotify', 'close <app>', or just ask a question and I'll Google it.")
 
 
 def open_steam_game(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -149,7 +187,15 @@ def web_search(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     return f"Searching {cmd.target} for {cmd.query}."
 
 
-HANDLERS = {"help": show_help, "scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_target}
+def google_search(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
+    """Anything Lion doesn't have a command for but that sounds like a question: show it in Google."""
+    template = shortcuts.search.get("google") or "https://www.google.com/search?q={query}"
+    opener(template.format(query=quote_plus(cmd.query)))
+    return f"Searching Google for {cmd.query}."
+
+
+DEFAULT_CONFIRM = Confirmation()
+HANDLERS = {"google": google_search, "help": show_help, "scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_target}
 
 
 def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
@@ -161,13 +207,25 @@ def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
 
 def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
            log_path: Path = UNKNOWN_LOG, launcher: Callable[[str], object] = launch_app,
-           system: SystemControl | None = None) -> str:
+           system: SystemControl | None = None, scheduler=None, confirm: Confirmation | None = None,
+           closer=close_process, spotify=None) -> str:
+    confirm = confirm or DEFAULT_CONFIRM
+    answer = confirm.answer(text)          # a waiting "Close Spotify?" gets first look at what you said
+    if answer is not None:
+        return answer
     cmd = parse(text)
     if cmd is None:
         log_unknown(text, log_path)
         return "Sorry, I don't know how to do that yet. I saved it so you can teach me."
     if cmd.kind == "system":
         return run_system(cmd, system or SystemControl())
+    if cmd.kind == "timer":
+        from .timers import default_scheduler
+        return handle_timer(cmd, scheduler or default_scheduler())
+    if cmd.kind == "spotify":
+        return play_on_spotify(cmd, shortcuts, opener, spotify)
+    if cmd.kind == "close":
+        return close_app(cmd, shortcuts, confirm, closer)
     if cmd.kind == "open":
         return open_target(cmd, shortcuts, opener, launcher, log_path)
     return HANDLERS[cmd.kind](cmd, shortcuts, opener)

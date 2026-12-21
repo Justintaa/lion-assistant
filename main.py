@@ -2,6 +2,7 @@
 import argparse
 
 from lion import __version__
+from lion.timers import SharedSpeaker, default_scheduler, make_notifier
 from lion.commands import handle
 from lion.config import load_shortcuts
 from lion.steam_scan import scan_steam_library
@@ -9,6 +10,13 @@ from lion.steam_scan import scan_steam_library
 
 def text_loop(shortcuts) -> None:
     print("Type a command, or 'quit' to exit.")
+
+    class Silent:                                         # typed mode: timers print and chime instead of speaking
+        def say(self, *args, **kwargs):
+            return False
+
+    scheduler = default_scheduler()
+    scheduler.start(make_notifier(Silent()))
     while True:
         try:
             text = input("lion> ").strip()
@@ -18,6 +26,7 @@ def text_loop(shortcuts) -> None:
             break
         if text:
             print(handle(text, shortcuts))
+    scheduler.stop()
 
 
 def make_speaker(shortcuts, quiet: bool):
@@ -43,31 +52,37 @@ def voice_mode(shortcuts, quiet: bool = False) -> None:
     from lion.stt import Transcriber, build_prompt
     from lion.voice import run_voice_loop
 
+    speaker = SharedSpeaker(make_speaker(shortcuts, quiet))
+    scheduler = default_scheduler()
+    scheduler.start(make_notifier(speaker))               # so timers and reminders go off while Lion is open
     try:
         run_voice_loop(
             Recorder(device=shortcuts.input_device),
             Transcriber(shortcuts.stt_model),
             handler=lambda text: handle(text, shortcuts),
             get_prompt=lambda: build_prompt(shortcuts),
-            speak=make_speaker(shortcuts, quiet).say,
+            speak=speaker.say,
         )
     except (EOFError, KeyboardInterrupt):
         pass
+    finally:
+        scheduler.stop()
 
 
 def listen_mode(shortcuts, quiet: bool = False) -> None:
     from lion.listener import MicFrames, run_wake_loop
     from lion.stt import Transcriber, build_prompt
-    from lion.wakeword import WakeWordDetector
+    from lion.wakeword import load_detector
 
     from lion.acknowledge import Acknowledger
 
-    detector = WakeWordDetector(shortcuts.wake_word, shortcuts.wake_threshold)
     print("Loading the wake word model (the first run downloads it)...")
-    detector.load()
-    speaker = make_speaker(shortcuts, quiet)
+    detector = load_detector(shortcuts)
+    speaker = SharedSpeaker(make_speaker(shortcuts, quiet))
     acknowledge = Acknowledger(speaker, shortcuts.wake_replies)
     acknowledge.warm()
+    scheduler = default_scheduler()
+    scheduler.start(make_notifier(speaker))               # timers, alarms and reminders keep running while you listen
     try:
         with MicFrames(device=shortcuts.input_device) as frames:
             run_wake_loop(
@@ -81,6 +96,8 @@ def listen_mode(shortcuts, quiet: bool = False) -> None:
             )
     except KeyboardInterrupt:
         print("\nGoodbye.")
+    finally:
+        scheduler.stop()
 
 
 def tray_mode(shortcuts, quiet: bool = False) -> None:
@@ -104,6 +121,7 @@ def main() -> None:
     parser.add_argument("--voices", action="store_true", help="list the voices Lion can speak with, then exit")
     parser.add_argument("--say", nargs="?", const="Good evening. All systems are running normally.", metavar="TEXT",
                         help="speak a sample sentence with your current voice settings, then exit (for tuning)")
+    parser.add_argument("--spotify-login", action="store_true", help="connect Lion to your Spotify (one time) so it can play music")
     parser.add_argument("--quiet", action="store_true", help="don't speak replies out loud")
     args = parser.parse_args()
 
@@ -111,6 +129,19 @@ def main() -> None:
         from lion import startup
 
         print(startup.install() if args.install_startup else startup.remove())
+        return
+
+    if args.spotify_login:
+        from lion import spotify
+
+        client_id = load_shortcuts().spotify_client_id
+        if not client_id:
+            print(spotify.SETUP_STEPS)
+            return
+        try:
+            print(spotify.login(client_id))
+        except spotify.SpotifyError as error:
+            print(f"Spotify login failed: {error}")
         return
 
     if args.voices:

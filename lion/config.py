@@ -26,6 +26,8 @@ class Shortcuts:
     steam_path: str | None = None                          # optional: where Steam is installed
     stt_model: str = "base.en"                             # speech model: "base.en" (fast) or "small.en" (more accurate)
     wake_word: str = "hey_jarvis"                          # openWakeWord model: hey_jarvis, alexa, hey_mycroft, hey_rhasspy
+    wake_engine: str = "openwakeword"                      # "openwakeword" (hey jarvis etc.) or "vosk" (any phrase you choose)
+    wake_phrase: str = "hey lion"                          # the phrase, when wake_engine = "vosk"
     wake_threshold: float = 0.5                            # lower = triggers more easily, higher = fewer false alarms
     input_device: int | str | None = None                  # microphone number or name; None = Windows default
     speak: bool = True                                     # speak replies out loud in --voice and --listen modes
@@ -34,6 +36,7 @@ class Shortcuts:
     speech_engine: str = "piper"                           # "piper" (natural, downloads a voice once) or "windows"
     piper_voice: str = "en_GB-alan-medium"                 # which Piper voice to use
     wake_replies: list[str] = field(default_factory=lambda: list(DEFAULT_WAKE_REPLIES))  # said when it hears its name
+    spotify_client_id: str | None = None                   # makes "play X on Spotify" really play (see README)
     speech_pitch: int = 0                                  # negative = deeper voice, positive = higher (about -20 to 20)
 
 
@@ -51,6 +54,8 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         steam_path=data.get("settings", {}).get("steam_path"),
         stt_model=data.get("settings", {}).get("stt_model", "base.en"),
         wake_word=data.get("settings", {}).get("wake_word", "hey_jarvis"),
+        wake_engine=str(data.get("settings", {}).get("wake_engine", "openwakeword")).lower(),
+        wake_phrase=str(data.get("settings", {}).get("wake_phrase", "hey lion")),
         wake_threshold=float(data.get("settings", {}).get("wake_threshold", 0.5)),
         input_device=data.get("settings", {}).get("input_device"),
         speak=bool(data.get("settings", {}).get("speak", True)),
@@ -59,5 +64,6 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         speech_engine=str(data.get("settings", {}).get("speech_engine", "piper")).lower(),
         piper_voice=str(data.get("settings", {}).get("piper_voice", "en_GB-alan-medium")),
         speech_pitch=int(data.get("settings", {}).get("speech_pitch", 0)),
+        spotify_client_id=(str(data.get("settings", {}).get("spotify_client_id", "")).strip() or None),
         wake_replies=[str(r) for r in data.get("settings", {}).get("wake_replies", DEFAULT_WAKE_REPLIES)],
     )

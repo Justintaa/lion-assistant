@@ -134,7 +134,7 @@ def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], 
     """Listen for the wake word forever, until `frames` ends, or until `should_stop()` says so. Ctrl+C to quit."""
     print_fn("Loading the speech model (the first run downloads it)...")
     transcriber.load()
-    print_fn(f'Listening for "{detector.label}". Wait for the beep, then say a command. Press Ctrl+C to quit.')
+    print_fn(f'Listening for "{detector.label}". Wait for Lion to answer, then say a command. Press Ctrl+C to quit.')
     print_fn("Audio is only kept for a few seconds after the wake word, in memory, and is never saved.")
 
     for frame in frames:
@@ -157,6 +157,15 @@ def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], 
                 print_fn(reply)
                 if speak:
                     speak(reply)            # blocks until finished; the microphone is drained right after
+                if getattr(reply, "expects_answer", False):     # e.g. "Close Spotify?": listen once more, no wake word
+                    frames.drain()
+                    heard = capture(frames, no_speech_timeout=5.0)
+                    answer = transcriber.transcribe(heard, get_prompt()) if heard.size else ""
+                    print_fn(f'Heard: "{answer}"' if answer else "No answer heard.")
+                    final = handler(answer or "no")             # silence counts as no, the safe choice
+                    print_fn(final)
+                    if speak:
+                        speak(final)
         except Exception as error:          # keep listening no matter what one command did
             print_fn(f"Something went wrong with that command: {error}")
         frames.drain()

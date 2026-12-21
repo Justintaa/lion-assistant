@@ -71,8 +71,41 @@ and `python main.py --remove-startup` to undo it. Only one copy runs at a time.
 | "show desktop" | minimizes everything |
 | "what time is it" / "what's the date" | answers out loud |
 
-These are deliberately harmless: nothing that shuts down, closes programs, or deletes files, so a
-misheard command can't do real damage.
+Nothing here shuts down, restarts or deletes anything, so a misheard command can't do real damage.
+
+## Timers, alarms and reminders
+
+| Say | Does |
+|---|---|
+| "set a timer for 5 minutes" / "5 minute timer" | counts down, then chimes and speaks |
+| "set an alarm for 7 AM" / "wake me up at 6:30" | goes off at that time (tomorrow if it already passed) |
+| "remind me to call mom at 5 PM" | speaks "Reminder: call your mom." |
+| "remind me about dinner tomorrow" | tomorrow with no time means 9 AM |
+| "what timers do I have" / "how much time is left" | tells you |
+| "cancel the timer" / "cancel all timers" | cancels the next one, or every one |
+
+Say the whole thing in one go (what and when). Lion repeats the time it picked, so you can check it.
+Everything is saved in `data/reminders.json` (private, never committed). If Lion was closed when something
+went off, it tells you the next time it starts. Alerts still sound while listening is muted.
+
+## Questions
+
+Ask Lion a question it has no command for ("how big is America?", "who won the Super Bowl?") or say
+"google <thing>" and it opens the Google results in your browser. It doesn't answer out loud; it just does the
+typing for you. Real commands always win, so "what time is it" is still answered directly. To use a different
+search engine, change the `google` line under `[search]` in your shortcuts file.
+
+## Spotify and closing apps
+
+- "search Bruno Mars on Spotify" opens Spotify's search page.
+- "play Bruno Mars on Spotify" starts playing it. This needs a one-time setup (Spotify Premium plus a free
+  developer app): run `.\.venv\Scripts\python main.py --spotify-login` and follow the steps it prints. Lion uses
+  Spotify's official API with PKCE login, so it never stores your password or a client secret; the login token
+  lives in `data/spotify.json`, which is never committed. "Play thriller by michael jackson" picks that exact song.
+  Until it's set up, "play" just opens the search page instead.
+- "close Spotify" works for apps in your `[apps]` list. Lion asks "Close Spotify?" and does nothing unless you say
+  yes (silence counts as no). It asks Windows to close the app politely and never forces it. Windows itself is
+  protected, and "close everything" is refused.
 
 ## Spoken replies
 
@@ -112,9 +145,14 @@ The wake word model runs locally ([openWakeWord](https://github.com/dscripka/ope
 Audio is only looked at in tiny pieces and dropped, except for the few seconds after the wake word,
 which are kept in memory for transcription and then discarded. Nothing is ever saved to disk.
 
+**Choosing your own wake phrase.** Set `wake_engine = "vosk"` and `wake_phrase = "hey lion"` under `[settings]`.
+Vosk is a small offline speech recognizer limited to your phrase, so there is nothing to train; the first run downloads
+a 40 MB model. It is a little less precise than a model trained for one phrase, so use two clear words and adjust
+if it misfires. If you train an [openWakeWord](https://github.com/dscripka/openWakeWord) model, point `wake_word` at the `.onnx` file.
+
 Settings (under `[settings]` in `config/shortcuts.toml`): `wake_word` (`hey_jarvis`, `alexa`,
 `hey_mycroft`, `hey_rhasspy`), `wake_threshold` (lower wakes more easily), and `input_device`
-(which microphone to use). A custom "hey Lion" would need its own trained model; that's on the roadmap.
+(which microphone to use). 
 
 ## Steam games
 
@@ -148,6 +186,8 @@ pytest
 - [x] Steam library scanner with fuzzy matching
 - [x] Push-to-talk speech-to-text (faster-whisper)
 - [x] Wake word mode (openWakeWord, "hey jarvis")
-- [ ] Custom "hey lion" wake word
+- [x] Custom "hey lion" wake phrase (Vosk)
+- [x] Timers, alarms and reminders
+- [x] Safe "close app" with confirmation
 - [ ] Mute hotkey (audio is already never saved)
 - [ ] Home automation (Home Assistant / ESP32)

@@ -228,3 +228,61 @@ def test_failed_commands_are_not_spoken():
     run_wake_loop(frames, FakeDetector(), FakeTranscriber(["one"]), boom, get_prompt=lambda: "",
                   beep=lambda: None, print_fn=lambda _: None, speak=spoken.append)
     assert spoken == []
+
+
+# ------------------------------------------------------------ follow-up answers ("Close Spotify?" ... "yes")
+class _Ask(str):
+    expects_answer = True
+
+
+class _Transcriber:
+    def __init__(self, texts):
+        self.texts = list(texts)
+
+    def load(self):
+        pass
+
+    def transcribe(self, audio, prompt):
+        return self.texts.pop(0)
+
+
+def _wake(handler, texts, captures):
+    spoken, lines = [], []
+    detector = type("D", (), {"label": "hey lion", "process": lambda self, f: bool(f[0]), "reset": lambda self: None})()
+    caps = iter(captures)
+    run_wake_loop(FakeFrames([TRIGGER, QUIET]), detector, _Transcriber(texts), handler, lambda: "",
+                  beep=lambda: None, print_fn=lines.append, capture=lambda frames, **kw: next(caps),
+                  speak=spoken.append)
+    return spoken, lines
+
+
+def test_a_question_reply_listens_for_a_yes_or_no_without_the_wake_word():
+    heard = []
+
+    def handler(text):
+        heard.append(text)
+        return _Ask("Close Spotify?") if text == "close spotify" else "Closed Spotify."
+
+    audio = np.ones(10, dtype=np.float32)
+    spoken, _ = _wake(handler, ["close spotify", "yes"], [audio, audio])
+    assert heard == ["close spotify", "yes"]
+    assert spoken == ["Close Spotify?", "Closed Spotify."]
+
+
+def test_silence_after_a_question_counts_as_no():
+    heard = []
+
+    def handler(text):
+        heard.append(text)
+        return _Ask("Close Spotify?") if text == "close spotify" else "Okay, leaving spotify open."
+
+    audio = np.ones(10, dtype=np.float32)
+    spoken, lines = _wake(handler, ["close spotify"], [audio, np.zeros(0, dtype=np.float32)])
+    assert heard == ["close spotify", "no"]
+    assert "No answer heard." in lines
+
+
+def test_normal_replies_do_not_listen_again():
+    audio = np.ones(10, dtype=np.float32)
+    spoken, _ = _wake(lambda t: "Opening steam.", ["open steam"], [audio])
+    assert spoken == ["Opening steam."]

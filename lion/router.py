@@ -13,17 +13,27 @@ WAKE_WORD = re.compile(r"^(?:hey|ok|okay)\s+(?:lion|jarvis)\b\s*", re.IGNORECASE
 
 @dataclass(frozen=True)
 class Command:
-    kind: str            # "help", "scan", "system", "steam", "search", or "open"
+    kind: str            # "help", "scan", "system", "timer", "close", "spotify", "steam", "search", "google" or "open"
     target: str          # game, site or shortcut name; for "system" it is the action, like "volume_up"
     query: str = ""      # only used by "search"
 
 
+POLITE_START = re.compile(r"^(?:(?:can|could|would|will) you|i (?:want|need) you to|go ahead and|please|just)\s+")
+POLITE_END = re.compile(r"\s+(?:please|for me|now)$")
+
+
 def normalize(text: str) -> str:
-    """Lowercase, drop the wake word and punctuation, collapse whitespace."""
+    """Lowercase, drop the wake word, politeness and punctuation, collapse whitespace."""
     text = text.strip().lower()
     text = WAKE_WORD.sub("", text)
+    text = re.sub(r"(\d)\.(\d)", r"\1 point \2", text)       # "1.5 hours" -> "1 point 5 hours"
+    text = re.sub(r"\b([ap])\.m\.?", r"\1 m", text)            # "7 a.m." -> "7 a m"
     text = re.sub(r"[^\w\s'-]", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"(?<!\w)-+|-+(?!\w)", " ", text)                # stray dashes: "set a reminder for-"
+    text = re.sub(r"\s+", " ", text).strip()
+    for _ in range(2):  # "could you please open..." has two layers
+        text = POLITE_START.sub("", text)
+    return POLITE_END.sub("", text).strip()
 
 
 def _p(regex: str) -> re.Pattern:
@@ -39,20 +49,43 @@ SYSTEM_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("play_pause", _p(r"^(?:play|pause|resume|stop)(?: (?:the )?(?:music|song|media|video|playback))?$")),
     ("next_track", _p(r"^(?:next|skip)(?: (?:the )?(?:song|track))?$")),
     ("previous_track", _p(r"^(?:previous|last|go back)(?: (?:the )?(?:song|track))$|^previous$")),
-    ("lock", _p(r"^lock(?: (?:the |my )?(?:computer|pc|screen))?$")),
+    ("lock", _p(r"^lock(?:ed)?(?: (?:the |my )?(?:computer|pc|screen))?$")),
     ("screenshot", _p(r"^(?:take |grab |capture )?(?:a |my )?(?:screenshot|screen shot)(?: of (?:my |the )?screen)?$|^capture (?:my |the )?screen$")),
     ("show_desktop", _p(r"^(?:show|go to|take me to) (?:the |my )?desktop$|^minimi[sz]e (?:everything|all|all windows)$")),
-    ("time_now", _p(r"^what(?:'s| is)? (?:the )?time(?: is it)?(?: now)?$|^what time is it(?: now)?$|^tell me the time$")),
-    ("date_today", _p(r"^what(?:'s| is)? (?:the )?(?:date|day)(?: is it)?(?: today)?$|^what day is it(?: today)?$|^what is today'?s date$")),
+    ("time_now", _p(r"^what(?:'s| is)? (?:the )?time(?: is it)?(?: now)?$|^what time is it(?: now)?$|^(?:check|tell me|give me|say) (?:the )?time$|^tell me the time$")),
+    ("date_today", _p(r"^what(?:'s| is)? (?:the )?(?:date|day)(?: is it)?(?: today)?$|^what day is it(?: today)?$|^what is today'?s date$|^(?:check|tell me|give me|say) (?:the |today'?s )?(?:date|day)$")),
+]
+
+def _what(name: str) -> str:
+    return rf"(?P<{name}>timer|alarm|reminder)"
+
+
+_WHAT, _WHAT2, _WHAT3 = _what("what"), _what("what2"), _what("what3")
+_CANCEL_VERBS = r"(?:cancel|clear|delete|remove|stop|dismiss|turn off)"
+
+# Timers, alarms and reminders. (action, pattern); the text after the keywords goes in `query`.
+TIMER_PATTERNS: list[tuple[str, re.Pattern]] = [
+    ("cancel", _p(rf"^{_CANCEL_VERBS} (?:the |my |this |that |next )*{_WHAT}$")),
+    ("cancel_all", _p(rf"^{_CANCEL_VERBS} (?:(?:the|my|of) )*all (?:(?:the|my|of) )*{_WHAT}s?$|^{_CANCEL_VERBS} (?:(?:the|my) )*{_WHAT2}s$")),
+    ("list", _p(rf"^(?:what(?:'s| is| are)? |list |show |check |tell me )?(?:me )?(?:all )?(?:my |the |any )?{_WHAT}s?(?: do i have| i have| are set| are there| set)?$|^do i have any {_WHAT2}s?(?: set)?$|^what {_WHAT3}s do i have$")),
+    ("left", _p(r"^how (?:much time|long)(?: is)?(?: left| remaining)(?: on (?:the |my )?(?:timer|alarm))?$|^how long (?:is |until )(?:left )?(?:on |until )?(?:the |my )?(?:timer|alarm)$|^time (?:left|remaining)(?: on (?:the |my )?timer)?$")),
+    ("remind", _p(r"^remind me(?: (?P<query>.+))?$|^(?:set|make|create|add)(?: me)?(?: an?)? reminder(?: (?:for|to|about|that))?(?: (?P<query2>.+))?$")),
+    ("set_alarm", _p(r"^(?:set|create|make)(?: me)?(?: an?)? alarm(?: (?:for|to|at|in|on))?(?: (?P<query>.+))?$|^wake me up(?: (?P<query2>.+))?$|^(?:set|create|make)(?: an?)? (?P<query3>.+?) alarm$")),
+    ("set_timer", _p(r"^(?:set|start|create|make)(?: me)?(?: an?)? timer(?: (?:for|of|to|at))?(?: (?P<query>.+))?$|^(?:set|start|create|make)(?: an?)? (?P<query2>.+?) timer$|^(?:an? )?(?P<query3>\d[\w ]*?) timer$|^time (?:me )?for (?P<query4>.+)$")),
 ]
 
 # Order matters: the first pattern that matches wins.
 PATTERNS: list[tuple[str, re.Pattern]] = [
     ("help", re.compile(r"^(?:help|what can you do|what do you know|list (?:my )?(?:commands|shortcuts|apps)|what commands do you (?:have|know))$")),
     ("scan", re.compile(r"^(?:rescan|scan|refresh|update|reload)\s+(?:my\s+)?(?:steam\s+)?(?:games|library)(?:\s+library)?$")),
+    ("close", re.compile(r"^(?:close|quit|exit)\s+(?P<target>.+)$")),
+    ("spotify", re.compile(r"^(?P<verb>play|put on|queue up|search(?: for)?|look up|find)\s+(?P<query>.+?)\s+(?:on|in|from|with|at)\s+spotify$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),
-    ("open", re.compile(r"^(?:open|go to|pull up|launch)\s+(?P<target>.+)$")),
+    ("open", re.compile(r"^(?:open|start|launch|run|load|fire up|boot up|bring up|go to|pull up)\s+(?P<target>.+)$")),
+    # Last resort: anything that sounds like a question, or "google ...", becomes a Google search.
+    ("google", re.compile(r"^(?:google|search google for|search for|search|look up)\s+(?P<query>.+)$")),
+    ("google", re.compile(r"^(?P<query>(?:how|what|what's|whats|who|who's|whom|why|when|where|which|is|are|was|were|can|could|does|did|will|would|should|define|explain|tell me about)(?:\s+\S+){2,})$")),
 ]
 
 
@@ -63,9 +96,20 @@ def parse(text: str) -> Command | None:
         match = pattern.match(cleaned)
         if match:
             return Command(kind="system", target=action, query=match.groupdict().get("query") or "")
+    for action, pattern in TIMER_PATTERNS:
+        match = pattern.match(cleaned)
+        if match:
+            groups = match.groupdict()
+            query = next((groups[k] for k in ("query", "query2", "query3", "query4") if groups.get(k)), "") or ""
+            if action in ("cancel", "cancel_all", "list"):
+                query = groups.get("what") or groups.get("what2") or groups.get("what3") or ""
+            return Command(kind="timer", target=action, query=query.strip())
     for kind, pattern in PATTERNS:
         match = pattern.match(cleaned)
         if match:
             groups = match.groupdict()
+            if kind == "spotify":       # "play" really plays; "search"/"look up"/"find" only open the search page
+                target = "play" if groups["verb"] in ("play", "put on", "queue up") else "search"
+                return Command(kind=kind, target=target, query=groups["query"].strip())
             return Command(kind=kind, target=groups.get("target", "").strip(), query=groups.get("query", "").strip())
     return None

@@ -40,9 +40,11 @@ def run_tray(shortcuts, make_speaker, quiet: bool = False) -> None:
     from lion.commands import handle
     from lion.listener import MicFrames, run_wake_loop
     from lion.stt import Transcriber, build_prompt
-    from lion.wakeword import WakeWordDetector
+    from lion.timers import SharedSpeaker, default_scheduler, make_notifier
+    from lion.wakeword import load_detector
 
     controller = Controller()
+    scheduler = default_scheduler()
     icon = pystray.Icon("Lion", make_icon_image(False), "Lion: starting...")
 
     def refresh() -> None:
@@ -54,6 +56,7 @@ def run_tray(shortcuts, make_speaker, quiet: bool = False) -> None:
 
     def quit_lion(icon_, item) -> None:
         controller.request_quit()
+        scheduler.stop()
         icon_.stop()
 
     icon.menu = pystray.Menu(
@@ -66,10 +69,10 @@ def run_tray(shortcuts, make_speaker, quiet: bool = False) -> None:
 
     def worker() -> None:
         try:
-            detector = WakeWordDetector(shortcuts.wake_word, shortcuts.wake_threshold)
-            detector.load()
+            detector = load_detector(shortcuts)
             transcriber = Transcriber(shortcuts.stt_model)
-            speaker = make_speaker(shortcuts, quiet)
+            speaker = SharedSpeaker(make_speaker(shortcuts, quiet))
+            scheduler.start(make_notifier(speaker))   # alerts still go off while listening is muted
             acknowledge = Acknowledger(speaker, shortcuts.wake_replies)
             acknowledge.warm()                        # get the short replies ready so they play instantly
 
@@ -82,7 +85,7 @@ def run_tray(shortcuts, make_speaker, quiet: bool = False) -> None:
 
             icon.title = "Lion: listening"
             try:
-                icon.notify(f'Say "{detector.label}", wait for the beep, then give a command.', "Lion is listening")
+                icon.notify(f'Say "{detector.label}", wait for Lion to answer, then give a command.', "Lion is listening")
             except Exception:
                 pass                              # notifications are a nicety, never required
             listen_forever(controller, lambda: MicFrames(device=shortcuts.input_device), run_once)

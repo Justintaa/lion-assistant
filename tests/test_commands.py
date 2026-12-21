@@ -180,3 +180,45 @@ def test_launch_app_passes_links_and_names_straight_through(monkeypatch):
     monkeypatch.setattr(commands.os, "startfile", lambda *a, **kw: calls.append((a, kw)), raising=False)
     commands.launch_app("ms-settings:")
     assert calls == [(("ms-settings:",), {})]
+
+
+# ------------------------------------------------------------ questions fall back to Google
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize("said,query", [
+    ("how big is america?", "how big is america"),
+    ("hey lion, what's the tallest mountain in the world", "what's the tallest mountain in the world"),
+    ("who won the super bowl in 2020", "who won the super bowl in 2020"),
+    ("is it going to rain tomorrow", "is it going to rain tomorrow"),
+    ("google best pizza near me", "best pizza near me"),
+    ("search for hiking boots", "hiking boots"),
+    ("look up the capital of france", "the capital of france"),
+])
+def test_questions_and_google_go_to_google(said, query, tmp_path):
+    opened = []
+    reply = handle(said, SHORTCUTS, opener=opened.append, log_path=tmp_path / "u.log")
+    assert opened == [f"https://www.google.com/search?q={query.replace(' ', '+').replace(chr(39), '%27')}"]
+    assert reply == f"Searching Google for {query}."
+    assert not (tmp_path / "u.log").exists()
+
+
+def test_a_google_line_in_your_shortcuts_is_used(tmp_path):
+    opened = []
+    mine = Shortcuts(search={"google": "https://duckduckgo.com/?q={query}"})
+    handle("how big is america", mine, opener=opened.append, log_path=tmp_path / "u.log")
+    assert opened == ["https://duckduckgo.com/?q=how+big+is+america"]
+
+
+@_pytest.mark.parametrize("said", ["what time is it", "what can you do", "what's the date", "how much time is left",
+                                   "what timers do i have", "search shoes on amazon", "open the door",
+                                   "color is the sky", "what", "how are", "do it", "do a backflip", "tell me a joke"])
+def test_real_commands_and_short_noise_are_not_hijacked(said, tmp_path):
+    opened = []
+    handle(said, SHORTCUTS, opener=opened.append, log_path=tmp_path / "u.log", system=SimpleNamespaceSystem())
+    assert not any("google.com" in u for u in opened)
+
+
+class SimpleNamespaceSystem:
+    def __getattr__(self, name):
+        return lambda *a, **k: "ok"

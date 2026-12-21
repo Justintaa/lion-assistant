@@ -27,6 +27,11 @@ google = "https://www.google.com/search?q={query}"
 # stt_model = "small.en"
 # Wake word for --listen mode: hey_jarvis (default), alexa, hey_mycroft, or hey_rhasspy.
 # wake_word = "hey_jarvis"
+# Or use any phrase you like, with no training: wake_engine = "vosk" and a wake_phrase. The first run downloads
+# a 40 MB speech model. "hey lion" works best as two clear words; very short or common phrases misfire more.
+# wake_engine = "vosk"
+# wake_phrase = "hey lion"
+# Have your own trained openWakeWord model? Point wake_word at the file: wake_word = "C:\\path\\hey_lion.onnx"
 # Lower (like 0.35) wakes more easily; higher (like 0.7) means fewer false alarms.
 # wake_threshold = 0.5
 # Which microphone to use (a number or part of its name). Leave unset for the Windows default.
@@ -44,6 +49,9 @@ google = "https://www.google.com/search?q={query}"
 # piper_voice = "en_GB-alan-medium"
 # Deeper or higher voice: negative numbers are deeper (try -6 to -12), positive are higher. 0 = unchanged.
 # speech_pitch = 0
+
+# Make "play X on Spotify" really play (needs Premium). Setup steps: run main.py --spotify-login
+# spotify_client_id = "paste your Client ID here"
 # What Lion says when it hears its name. Make the list empty ([]) to go back to a beep.
 # wake_replies = ["Yes?", "Yes, sir?", "What's up?", "Go ahead."]
 
