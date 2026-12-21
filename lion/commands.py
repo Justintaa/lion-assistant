@@ -15,9 +15,10 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote_plus
 
+from .folders import LATEST_IN, find_folder, newest_file
 from .closing import Confirmation, close_process, exe_for_app, is_safe_exe, REFUSED_WORDS
 from .config import ROOT, Shortcuts
-from .router import Command, parse
+from .router import Command, normalize, parse
 from .spotify import NotConnected, SpotifyClient, SpotifyError
 from .timers import handle_timer
 from .steam_scan import find_game, normalize_name, scan_steam_library
@@ -27,21 +28,31 @@ Opener = Callable[[str], object]
 UNKNOWN_LOG = ROOT / "logs" / "unknown_commands.log"
 
 
-def launch_app(command: str) -> None:
-    """Start a program on this PC. `command` always comes from your own shortcuts file, never from speech."""
+def _quoted(text: str) -> str:
+    return f'"{text}"' if " " in text and not text.startswith('"') else text
+
+
+def launch_app(command: str, args: str | None = None) -> None:
+    """Start a program on this PC. `command` and `args` come from your own shortcuts file, never from speech."""
+    if args and '"' in args:
+        raise ValueError("arguments can't contain quotation marks")
     if hasattr(os, "startfile"):
         try:
-            if os.path.isfile(command):
+            options = {"cwd": os.path.dirname(command)} if os.path.isfile(command) else {}
+            if args:
+                os.startfile(command, arguments=args, **options)
+            elif options:
                 # Start from the program's own folder: some apps (OBS, for one) fail to find their files otherwise.
-                os.startfile(command, cwd=os.path.dirname(command))
+                os.startfile(command, **options)
             else:
-                os.startfile(command)   # links like ms-settings:, and programs on PATH
+                os.startfile(command)   # links like ms-settings:, folders, and programs on PATH
             return
         except OSError:
             pass
     # Last resort, e.g. command-line launchers like `code`. Output is discarded so a program's
     # startup chatter doesn't fill Lion's window.
-    subprocess.Popen(command, shell=True, stdin=subprocess.DEVNULL,
+    line = _quoted(command) + (f" {_quoted(args)}" if args else "")
+    subprocess.Popen(line, shell=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -70,6 +81,14 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
         opener(url)
         return f"Opening {key}."
 
+    key, path = find_folder(cmd.target, shortcuts.folders)
+    if path:
+        try:
+            launcher(path)
+        except Exception as error:
+            return f"I couldn't open the {key} folder: {error}"
+        return f"Opening {key}."
+
     match = find_game(cmd.target, shortcuts.steam_library)
     if match.status == "found":
         opener(f"steam://rungameid/{match.app_id}")
@@ -86,6 +105,78 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
     log_unknown(f"open {cmd.target}", log_path)
     return (f"I don't have a shortcut called '{cmd.target}'. Add it under [apps] or [sites] in "
             "config/shortcuts.toml. I saved it so you can teach me.")
+
+
+_FILE_MANAGERS = {"explorer", "explorer.exe"}
+_FILE_MANAGER_NAMES = {"my files", "file explorer", "files", "explorer", "windows explorer"}
+
+
+def open_in(cmd: Command, shortcuts: Shortcuts, opener: Opener,
+            launcher: Callable = launch_app, log_path: Path = UNKNOWN_LOG) -> str:
+    """"open gmail on opera", "open my screenshots from my files", "open a new tab on opera"."""
+    app_name = re.sub(r"^(?:my|the)\s+", "", cmd.query.strip())
+    app_key, app_command = _lookup(shortcuts.apps, cmd.query)
+    if not app_command:
+        app_key, app_command = _lookup(shortcuts.apps, app_name)
+    if not app_command:
+        log_unknown(f"open {cmd.target} in {cmd.query}", log_path)
+        return f"I don't have an app called {app_name}. Add it under [apps] in config/shortcuts.toml."
+
+    try:
+        if re.fullmatch(r"(?:an? )?new (?:tab|window)", cmd.target.strip()):
+            launcher(app_command)
+            return f"Opening a new window in {app_key}."
+
+        manager = app_command.lower() in _FILE_MANAGERS or app_key in _FILE_MANAGER_NAMES
+        if manager:
+            folder_key, path = find_folder(cmd.target, shortcuts.folders)
+            if path:
+                launcher(path)
+                return f"Opening {folder_key} in {app_key}."
+            log_unknown(f"open {cmd.target} in {cmd.query}", log_path)
+            return f"I don't know a folder called {cmd.target}. Add it under [folders] in config/shortcuts.toml."
+
+        site_key, url = _lookup(shortcuts.sites, cmd.target)
+        if url and url.startswith(("http://", "https://")):
+            launcher(app_command, url)
+            return f"Opening {site_key} in {app_key}."
+    except Exception as error:
+        return f"I couldn't do that in {app_key}: {error}"
+    log_unknown(f"open {cmd.target} in {cmd.query}", log_path)
+    return f"I don't have a site called {cmd.target}. Add it under [sites] in config/shortcuts.toml."
+
+
+def open_latest(cmd: Command, shortcuts: Shortcuts, opener: Opener, launcher: Callable = launch_app,
+                newest: Callable[[str], str | None] = newest_file) -> str:
+    """"open my latest screenshot": the newest file in the matching folder, in its normal program."""
+    word = cmd.target.strip().lower()
+    noun = word[:-1] if word.endswith("s") and word[:-1] in LATEST_IN else word
+    noun = re.sub(r"^(?:my|the)\s+", "", noun)
+    folder_name = LATEST_IN.get(noun)
+    if not folder_name:
+        return f"I don't know what your latest {cmd.target} would be. Try screenshot, download, picture or video."
+    key, folder = find_folder(folder_name, shortcuts.folders)
+    if not folder:
+        return f"I couldn't find your {folder_name} folder. Add it under [folders] in config/shortcuts.toml."
+    path = newest(folder)
+    if not path:
+        return f"There's nothing in your {key} folder yet."
+    try:
+        launcher(path)
+    except Exception as error:
+        return f"I couldn't open it: {error}"
+    return f"Opening your latest {noun}."
+
+
+def run_routine(cmd: Command, shortcuts: Shortcuts, run_step: Callable[[str], str]) -> str:
+    """"run my gaming routine": every step is just a normal command, one after another."""
+    squished = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())            # noqa: E731
+    name = next((n for n in shortcuts.routines if squished(n) == squished(cmd.target)), None)
+    if name is None:
+        known = ", ".join(sorted(shortcuts.routines)) or "none yet"
+        return f"I don't have a routine called {cmd.target}. Routines: {known}. Add them under [routines] in config/shortcuts.toml."
+    results = [run_step(step) for step in shortcuts.routines[name]]
+    return f"Starting your {name} routine. " + " ".join(results)
 
 
 def open_site(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -147,7 +238,7 @@ def show_help(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
             "Say 'open <name>', 'search <thing> on <site>', 'open <game> on steam', 'volume up', "
             "'set volume to 40', 'mute', 'pause', 'next song', 'lock the computer', 'take a screenshot', "
             "'show desktop', 'what time is it', 'set a timer for 5 minutes', 'wake me up at 7 AM', "
-            "'remind me to call mom at 5 PM', 'what timers do I have', 'play <song> on Spotify', 'close <app>', or just ask a question and I'll Google it.")
+            "'remind me to call mom at 5 PM', 'what timers do I have', 'play <song> on Spotify', 'close <app>', 'open gmail on opera', 'open my screenshots from my files', 'open my latest download', 'run my gaming routine', or just ask a question and I'll Google it.")
 
 
 def open_steam_game(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -208,12 +299,14 @@ def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
 def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
            log_path: Path = UNKNOWN_LOG, launcher: Callable[[str], object] = launch_app,
            system: SystemControl | None = None, scheduler=None, confirm: Confirmation | None = None,
-           closer=close_process, spotify=None) -> str:
+           closer=close_process, spotify=None, _in_routine: bool = False) -> str:
     confirm = confirm or DEFAULT_CONFIRM
     answer = confirm.answer(text)          # a waiting "Close Spotify?" gets first look at what you said
     if answer is not None:
         return answer
     cmd = parse(text)
+    if cmd is None and not _in_routine and normalize(text) in {normalize(n) for n in shortcuts.routines}:
+        cmd = Command("routine", normalize(text))      # saying just the routine's name ("gaming mode") also works
     if cmd is None:
         log_unknown(text, log_path)
         return "Sorry, I don't know how to do that yet. I saved it so you can teach me."
@@ -226,6 +319,15 @@ def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
         return play_on_spotify(cmd, shortcuts, opener, spotify)
     if cmd.kind == "close":
         return close_app(cmd, shortcuts, confirm, closer)
+    if cmd.kind == "routine":
+        if _in_routine:
+            return "A routine can't start another routine."
+        return run_routine(cmd, shortcuts, lambda step: handle(
+            step, shortcuts, opener, log_path, launcher, system, scheduler, confirm, closer, spotify, _in_routine=True))
+    if cmd.kind == "open_in":
+        return open_in(cmd, shortcuts, opener, launcher, log_path)
+    if cmd.kind == "latest":
+        return open_latest(cmd, shortcuts, opener, launcher)
     if cmd.kind == "open":
         return open_target(cmd, shortcuts, opener, launcher, log_path)
     return HANDLERS[cmd.kind](cmd, shortcuts, opener)

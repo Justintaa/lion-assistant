@@ -10,6 +10,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .folders import default_folders
+
 DEFAULT_WAKE_REPLIES = ["Yes?", "Yes, sir?", "What's up?", "Go ahead."]
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +23,8 @@ class Shortcuts:
     sites: dict[str, str] = field(default_factory=dict)    # "youtube" -> URL
     search: dict[str, str] = field(default_factory=dict)   # "amazon"  -> URL with {query}
     apps: dict[str, str] = field(default_factory=dict)     # "vs code" -> program path, command, or link
+    folders: dict[str, str] = field(default_factory=dict)  # "screenshots" -> folder path (the usual ones are found for you)
+    routines: dict[str, list[str]] = field(default_factory=dict)  # "gaming" -> ["open steam", "open discord"]
     steam: dict[str, int] = field(default_factory=dict)    # "warframe" -> Steam app id (your overrides)
     steam_library: dict[str, int] = field(default_factory=dict)  # found by scanning Steam (not from this file)
     steam_path: str | None = None                          # optional: where Steam is installed
@@ -50,6 +54,8 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         sites={k.lower(): v for k, v in data.get("sites", {}).items()},
         search={k.lower(): v for k, v in data.get("search", {}).items()},
         apps={k.lower(): str(v) for k, v in data.get("apps", {}).items()},
+        folders={**default_folders(), **{k.lower(): str(v) for k, v in data.get("folders", {}).items()}},
+        routines={k.lower(): [str(step) for step in v] for k, v in data.get("routines", {}).items()},
         steam={k.lower(): int(v) for k, v in data.get("steam", {}).items()},
         steam_path=data.get("settings", {}).get("steam_path"),
         stt_model=data.get("settings", {}).get("stt_model", "base.en"),

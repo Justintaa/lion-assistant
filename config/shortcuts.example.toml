@@ -59,3 +59,14 @@ google = "https://www.google.com/search?q={query}"
 # Installed games are found automatically. Use this for short names or games Lion can't see.
 # Find an app id in the game's store page URL: store.steampowered.com/app/<id>/
 warframe = 230410
+
+# Folders. Downloads, Documents, Desktop, Pictures, Videos, Music and Screenshots are found automatically.
+# Add your own here; then "open my recipes" or "open recipes from my files" works.
+[folders]
+# recipes = 'C:\Users\you\Documents\Recipes'
+
+# Routines: say "run my gaming routine" (or just "gaming") and Lion does every step, one after another.
+# Each step is a normal command, exactly as you would say it.
+[routines]
+# gaming = ["open steam", "open discord", "open gmail on opera"]
+# work = ["open vs code", "open github on opera", "set a timer for 25 minutes"]

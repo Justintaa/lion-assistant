@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0
+- **Pick the app**: "open gmail on opera", "open youtube in opera", "open a new tab on opera". Only web links from your
+  `[sites]` list are ever handed to a browser.
+- **Folders**: "open my screenshots", "open my downloads from my files". Downloads, Documents, Desktop, Pictures, Videos,
+  Music and Screenshots are found for you (OneDrive-moved ones too). Add your own under `[folders]`.
+- **Latest file**: "open my latest screenshot / download / photo / video" opens the newest one (skips unfinished downloads).
+- **Routines**: define steps under `[routines]`, then say "run my gaming routine" or just "gaming mode". Each step is a normal
+  command, a failing step doesn't stop the others, and a routine can't start another routine.
+
 ## 0.11.1
 - Questions Lion has no command for ("how big is America?", "who won the Super Bowl") and "google ..." now open a Google
   search in your browser. Only things that start like a question (how, what, who, why, when, where, is, can, ...) and

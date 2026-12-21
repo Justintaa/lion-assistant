@@ -88,6 +88,19 @@ Say the whole thing in one go (what and when). Lion repeats the time it picked, 
 Everything is saved in `data/reminders.json` (private, never committed). If Lion was closed when something
 went off, it tells you the next time it starts. Alerts still sound while listening is muted.
 
+## Opening things your way
+
+| Say | Does |
+|---|---|
+| "open gmail on opera" | opens that site in a specific app (it must be in `[sites]` and `[apps]`) |
+| "open a new tab on opera" | opens a new window in that browser |
+| "open my screenshots" / "open my downloads from my files" | opens the folder |
+| "open my latest screenshot" / "latest download" / "last video" | opens the newest file in that folder |
+| "run my gaming routine" / "gaming mode" | does a list of steps you chose, in order |
+
+Downloads, Documents, Desktop, Pictures, Videos, Music and Screenshots are found automatically. Add your own
+folders under `[folders]` and your own routines under `[routines]` in `config/shortcuts.toml`; see the example file.
+
 ## Questions
 
 Ask Lion a question it has no command for ("how big is America?", "who won the Super Bowl?") or say

@@ -13,7 +13,7 @@ WAKE_WORD = re.compile(r"^(?:hey|ok|okay)\s+(?:lion|jarvis)\b\s*", re.IGNORECASE
 
 @dataclass(frozen=True)
 class Command:
-    kind: str            # "help", "scan", "system", "timer", "close", "spotify", "steam", "search", "google" or "open"
+    kind: str            # "help", "scan", "system", "timer", "close", "spotify", "steam", "search", "google", "latest", "routine", "open_in" or "open"
     target: str          # game, site or shortcut name; for "system" it is the action, like "volume_up"
     query: str = ""      # only used by "search"
 
@@ -82,6 +82,9 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
     ("spotify", re.compile(r"^(?P<verb>play|put on|queue up|search(?: for)?|look up|find)\s+(?P<query>.+?)\s+(?:on|in|from|with|at)\s+spotify$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),
+    ("latest", re.compile(r"^(?:open|show|pull up|play|show me)\s+(?:my |the )?(?:latest|last|newest|most recent)\s+(?P<target>[\w ]+?)$")),
+    ("routine", re.compile(r"^(?:(?:run|start|do|begin|launch|activate|open)\s+(?:my |the )?|my )(?P<target>[\w ]+?)\s+routine$")),
+    ("open_in", re.compile(r"^(?:open|start|launch|go to|pull up)\s+(?P<target>.+?)\s+(?:on|in|from|with|using|inside)\s+(?P<query>.+)$")),
     ("open", re.compile(r"^(?:open|start|launch|run|load|fire up|boot up|bring up|go to|pull up)\s+(?P<target>.+)$")),
     # Last resort: anything that sounds like a question, or "google ...", becomes a Google search.
     ("google", re.compile(r"^(?:google|search google for|search for|search|look up)\s+(?P<query>.+)$")),
