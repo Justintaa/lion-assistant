@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+- Wake word mode: `python main.py --listen`. Say "hey jarvis", wait for the beep, then say a command
+- Local wake word detection with openWakeWord; no audio leaves the PC
+- Records until you stop talking (ends after about a second of silence, 8 seconds at most)
+- Keeps listening if a command fails
+- New settings: `wake_word`, `wake_threshold`, `input_device`
+
 ## 0.2.0
 - Voice mode: `python main.py --voice` (push-to-talk: Enter to start, Enter to stop)
 - Local speech-to-text with faster-whisper; audio stays in memory and is never saved

@@ -17,16 +17,17 @@ class FakeStream:
         self.closed = True
 
 
-def make_recorder():
+def make_recorder(device=None):
     holder = {}
 
-    def factory(samplerate, callback):
+    def factory(samplerate, callback, device=None):
         holder["callback"] = callback
         holder["samplerate"] = samplerate
+        holder["device"] = device
         holder["stream"] = FakeStream()
         return holder["stream"]
 
-    return Recorder(stream_factory=factory), holder
+    return Recorder(stream_factory=factory, device=device), holder
 
 
 def test_is_silent_for_empty_and_quiet_audio():
@@ -75,3 +76,15 @@ def test_start_discards_the_previous_recording():
 def test_stop_before_start_is_safe():
     recorder, _ = make_recorder()
     assert recorder.stop().size == 0
+
+
+def test_recorder_passes_the_chosen_microphone_to_the_stream():
+    recorder, holder = make_recorder(device=3)
+    recorder.start()
+    assert holder["device"] == 3
+
+
+def test_recorder_defaults_to_the_system_microphone():
+    recorder, holder = make_recorder()
+    recorder.start()
+    assert holder["device"] is None

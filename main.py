@@ -1,4 +1,4 @@
-"""Lion. Run `python main.py` for text mode or `python main.py --voice` for push-to-talk."""
+"""Lion. `python main.py` = text mode, `--voice` = push-to-talk, `--listen` = wake word."""
 import argparse
 
 from lion import __version__
@@ -28,7 +28,7 @@ def voice_mode(shortcuts) -> None:
 
     try:
         run_voice_loop(
-            Recorder(),
+            Recorder(device=shortcuts.input_device),
             Transcriber(shortcuts.stt_model),
             handler=lambda text: handle(text, shortcuts),
             get_prompt=lambda: build_prompt(shortcuts),
@@ -37,15 +37,39 @@ def voice_mode(shortcuts) -> None:
         pass
 
 
+def listen_mode(shortcuts) -> None:
+    from lion.listener import MicFrames, run_wake_loop
+    from lion.stt import Transcriber, build_prompt
+    from lion.wakeword import WakeWordDetector
+
+    detector = WakeWordDetector(shortcuts.wake_word, shortcuts.wake_threshold)
+    print("Loading the wake word model (the first run downloads it)...")
+    detector.load()
+    try:
+        with MicFrames(device=shortcuts.input_device) as frames:
+            run_wake_loop(
+                frames,
+                detector,
+                Transcriber(shortcuts.stt_model),
+                handler=lambda text: handle(text, shortcuts),
+                get_prompt=lambda: build_prompt(shortcuts),
+            )
+    except KeyboardInterrupt:
+        print("\nGoodbye.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Lion, a voice assistant for opening things on your PC.")
     parser.add_argument("--voice", action="store_true", help="talk to Lion with your microphone (push-to-talk)")
+    parser.add_argument("--listen", action="store_true", help="always listen for the wake word, then take a command")
     args = parser.parse_args()
 
     shortcuts = load_shortcuts()
     shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
     print(f"Lion v{__version__}. Found {len(shortcuts.steam_library)} Steam games.")
-    if args.voice:
+    if args.listen:
+        listen_mode(shortcuts)
+    elif args.voice:
         voice_mode(shortcuts)
     else:
         text_loop(shortcuts)

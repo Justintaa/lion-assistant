@@ -22,6 +22,9 @@ class Shortcuts:
     steam_library: dict[str, int] = field(default_factory=dict)  # found by scanning Steam (not from this file)
     steam_path: str | None = None                          # optional: where Steam is installed
     stt_model: str = "base.en"                             # speech model: "base.en" (fast) or "small.en" (more accurate)
+    wake_word: str = "hey_jarvis"                          # openWakeWord model: hey_jarvis, alexa, hey_mycroft, hey_rhasspy
+    wake_threshold: float = 0.5                            # lower = triggers more easily, higher = fewer false alarms
+    input_device: int | str | None = None                  # microphone number or name; None = Windows default
 
 
 def load_shortcuts(path: Path | None = None) -> Shortcuts:
@@ -36,4 +39,7 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         steam={k.lower(): int(v) for k, v in data.get("steam", {}).items()},
         steam_path=data.get("settings", {}).get("steam_path"),
         stt_model=data.get("settings", {}).get("stt_model", "base.en"),
+        wake_word=data.get("settings", {}).get("wake_word", "hey_jarvis"),
+        wake_threshold=float(data.get("settings", {}).get("wake_threshold", 0.5)),
+        input_device=data.get("settings", {}).get("input_device"),
     )

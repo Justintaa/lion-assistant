@@ -16,17 +16,18 @@ def is_silent(audio: np.ndarray, threshold: float = SILENCE_RMS) -> bool:
     return float(np.sqrt(np.mean(np.square(audio)))) < threshold
 
 
-def _default_stream_factory(samplerate: int, callback: Callable):
+def _default_stream_factory(samplerate: int, callback: Callable, device=None):
     import sounddevice as sd  # imported here so tests and CI don't need a microphone library
 
-    return sd.InputStream(samplerate=samplerate, channels=1, dtype="float32", callback=callback)
+    return sd.InputStream(samplerate=samplerate, channels=1, dtype="float32", device=device, callback=callback)
 
 
 class Recorder:
     """Records from the default microphone between start() and stop()."""
 
-    def __init__(self, samplerate: int = SAMPLE_RATE, stream_factory: Callable | None = None):
+    def __init__(self, samplerate: int = SAMPLE_RATE, stream_factory: Callable | None = None, device=None):
         self.samplerate = samplerate
+        self.device = device            # None = the Windows default microphone
         self._stream_factory = stream_factory or _default_stream_factory
         self._chunks: list[np.ndarray] = []
         self._stream = None
@@ -36,7 +37,7 @@ class Recorder:
 
     def start(self) -> None:
         self._chunks = []
-        self._stream = self._stream_factory(self.samplerate, self._on_audio)
+        self._stream = self._stream_factory(self.samplerate, self._on_audio, device=self.device)
         self._stream.start()
 
     def stop(self) -> np.ndarray:

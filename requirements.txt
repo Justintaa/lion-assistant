@@ -1,5 +1,6 @@
-# Needed to run Lion with your microphone (text mode needs none of these).
-# Use Python 3.13 or 3.14. onnxruntime, which faster-whisper installs, may not support newer versions yet.
+# Needed for voice features (text mode needs none of these).
+# Use Python 3.13 or 3.14. onnxruntime, used by both speech libraries, may not support newer versions yet.
 numpy>=1.26
 sounddevice>=0.5
 faster-whisper>=1.1
+openwakeword==0.6.0

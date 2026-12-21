@@ -4,7 +4,7 @@ A small voice assistant for my PC that opens the things I ask for ("open Warfram
 "pull up hand warmers on Amazon"). It starts simple and grows: whenever I ask for something
 it can't do, it writes the request to a log, and I teach it that command next.
 
-**Status:** text mode and push-to-talk voice mode, with automatic Steam game detection. Wake word comes next. Microphone, wake word, and speech-to-text come next.
+**Status:** text mode, push-to-talk, and always-listening wake word mode, with automatic Steam game detection.
 
 ## Run it
 
@@ -39,6 +39,23 @@ Enter, audio lives in memory only, and it is thrown away after it is transcribed
 Use Python 3.13 or 3.14. If Lion mishears you, set `stt_model = "small.en"` under `[settings]`
 in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unknown_commands.log`.
 
+## Wake word mode
+
+```
+python main.py --listen
+```
+
+Say **"hey Jarvis"**, wait for the beep, then say a command. Lion records until you stop talking,
+does it, and goes back to listening. Press Ctrl+C to quit.
+
+The wake word model runs locally ([openWakeWord](https://github.com/dscripka/openWakeWord)).
+Audio is only looked at in tiny pieces and dropped, except for the few seconds after the wake word,
+which are kept in memory for transcription and then discarded. Nothing is ever saved to disk.
+
+Settings (under `[settings]` in `config/shortcuts.toml`): `wake_word` (`hey_jarvis`, `alexa`,
+`hey_mycroft`, `hey_rhasspy`), `wake_threshold` (lower wakes more easily), and `input_device`
+(which microphone to use). A custom "hey Lion" would need its own trained model; that's on the roadmap.
+
 ## Steam games
 
 Lion finds your installed Steam games on every library drive automatically, so you can say a
@@ -70,6 +87,7 @@ pytest
 - [x] Text command router, tests, CI
 - [x] Steam library scanner with fuzzy matching
 - [x] Push-to-talk speech-to-text (faster-whisper)
-- [ ] Wake word (openWakeWord, then a custom "hey lion")
-- [ ] Mute hotkey; no audio is ever saved
+- [x] Wake word mode (openWakeWord, "hey jarvis")
+- [ ] Custom "hey lion" wake word
+- [ ] Mute hotkey (audio is already never saved)
 - [ ] Home automation (Home Assistant / ESP32)

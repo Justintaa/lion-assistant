@@ -10,3 +10,10 @@ def test_example_shortcuts_file_loads():
 
 def test_stt_model_defaults_to_base_english():
     assert load_shortcuts(CONFIG_DIR / "shortcuts.example.toml").stt_model == "base.en"
+
+
+def test_wake_word_settings_have_sensible_defaults():
+    s = load_shortcuts(CONFIG_DIR / "shortcuts.example.toml")
+    assert s.wake_word == "hey_jarvis"
+    assert s.wake_threshold == 0.5
+    assert s.input_device is None

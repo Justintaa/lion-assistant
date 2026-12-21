@@ -15,6 +15,12 @@ google = "https://www.google.com/search?q={query}"
 # steam_path = "D:\\Games\\Steam"
 # Speech model for voice mode: "base.en" (fast, default) or "small.en" (more accurate, slower).
 # stt_model = "small.en"
+# Wake word for --listen mode: hey_jarvis (default), alexa, hey_mycroft, or hey_rhasspy.
+# wake_word = "hey_jarvis"
+# Lower (like 0.35) wakes more easily; higher (like 0.7) means fewer false alarms.
+# wake_threshold = 0.5
+# Which microphone to use (a number or part of its name). Leave unset for the Windows default.
+# input_device = 1
 
 [steam]            # optional nicknames, e.g. "open cs2 on steam"; value is the Steam app id
 # Installed games are found automatically. Use this for short names or games Lion can't see.
