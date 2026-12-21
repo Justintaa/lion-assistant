@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+- Fixed the last word of spoken replies being cut off: speech now has a little silence before and after it
+- New `speech_pitch` setting makes the natural voice deeper (negative) or higher (positive)
+
 ## 0.6.0
 - Natural-sounding voice with Piper, offline after a one-time voice download (about 60 MB)
 - Falls back to the Windows voice automatically if the natural voice can't load or fails

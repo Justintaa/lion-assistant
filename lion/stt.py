@@ -18,7 +18,7 @@ def build_prompt(shortcuts: Shortcuts, limit: int = PROMPT_LIMIT) -> str:
     for name in [*shortcuts.apps, *shortcuts.steam, *shortcuts.steam_library, *shortcuts.sites, *shortcuts.search]:
         if name not in names:
             names.append(name)
-    prompt = "Commands: open an app, open a game on Steam, search for something on Amazon, open YouTube. Names: "
+    prompt = "Commands: open an app, open a game on Steam, volume up, mute, lock the computer, take a screenshot, search for something on Amazon, open YouTube. Names: "
     for name in names:
         if len(prompt) + len(name) + 2 > limit:
             break

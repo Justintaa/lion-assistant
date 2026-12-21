@@ -18,6 +18,7 @@ from urllib.parse import quote_plus
 from .config import ROOT, Shortcuts
 from .router import Command, parse
 from .steam_scan import find_game, normalize_name, scan_steam_library
+from .system import SystemControl
 
 Opener = Callable[[str], object]
 UNKNOWN_LOG = ROOT / "logs" / "unknown_commands.log"
@@ -89,13 +90,26 @@ def open_site(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     return open_target(cmd, shortcuts, opener)
 
 
+def run_system(cmd: Command, system: SystemControl) -> str:
+    try:
+        if cmd.target == "set_volume":
+            return system.set_volume(int(cmd.query))
+        return getattr(system, cmd.target)()
+    except OSError:
+        return "I can only do that on Windows."
+    except Exception as error:
+        return f"That didn't work: {error}"
+
+
 def show_help(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     def names(table) -> str:
         return ", ".join(sorted(table)) or "none yet"
 
     return (f"Apps: {names(shortcuts.apps)}. Sites: {names(shortcuts.sites)}. "
             f"Search on: {names(shortcuts.search)}. Steam games found: {len(shortcuts.steam_library)}. "
-            "Say 'open <name>', 'search <thing> on <site>', or 'open <game> on steam'.")
+            "Say 'open <name>', 'search <thing> on <site>', 'open <game> on steam', 'volume up', "
+            "'set volume to 40', 'mute', 'pause', 'next song', 'lock the computer', 'take a screenshot', "
+            "'show desktop', or 'what time is it'.")
 
 
 def open_steam_game(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -146,11 +160,14 @@ def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
 
 
 def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
-           log_path: Path = UNKNOWN_LOG, launcher: Callable[[str], object] = launch_app) -> str:
+           log_path: Path = UNKNOWN_LOG, launcher: Callable[[str], object] = launch_app,
+           system: SystemControl | None = None) -> str:
     cmd = parse(text)
     if cmd is None:
         log_unknown(text, log_path)
         return "Sorry, I don't know how to do that yet. I saved it so you can teach me."
+    if cmd.kind == "system":
+        return run_system(cmd, system or SystemControl())
     if cmd.kind == "open":
         return open_target(cmd, shortcuts, opener, launcher, log_path)
     return HANDLERS[cmd.kind](cmd, shortcuts, opener)

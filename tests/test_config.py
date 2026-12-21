@@ -44,3 +44,10 @@ def test_piper_is_the_default_engine(tmp_path):
     path.write_text('[settings]\nspeech_engine = "Windows"\npiper_voice = "en_US-amy-medium"\n', encoding="utf-8")
     loaded = load_shortcuts(path)
     assert loaded.speech_engine == "windows" and loaded.piper_voice == "en_US-amy-medium"
+
+
+def test_speech_pitch_setting(tmp_path):
+    assert load_shortcuts(CONFIG_DIR / "shortcuts.example.toml").speech_pitch == 0
+    path = tmp_path / "s.toml"
+    path.write_text("[settings]\nspeech_pitch = -8\n", encoding="utf-8")
+    assert load_shortcuts(path).speech_pitch == -8

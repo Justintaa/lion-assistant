@@ -16,6 +16,15 @@ VOICE_DIR = ROOT / "voices"
 DEFAULT_VOICE = "en_GB-alan-medium"
 
 
+LEAD_SILENCE = 0.10    # seconds of silence before speech: the sound card needs a moment to wake up
+TAIL_SILENCE = 0.40    # seconds after: stops the last word being clipped when the device shuts off early
+
+
+def pitch_factor(pitch: int) -> float:
+    """Playback-speed multiplier for a pitch shift. Negative pitch = deeper voice (about 1% per step)."""
+    return max(0.7, min(1.3, 1.0 + pitch / 100))
+
+
 def length_scale(rate: int) -> float:
     """Piper's speed knob: below 1.0 is faster. Maps Lion's -10..10 speech_rate (0 = normal speed)."""
     return max(0.6, min(1.4, 1.0 - 0.04 * rate))
@@ -45,12 +54,13 @@ def _default_player(audio: np.ndarray, sample_rate: int) -> None:
     sd.wait()                       # block until finished so the microphone never hears Lion
 
 
-def _synthesis_config(rate: int):
+def _synthesis_config(rate: int, tempo: float = 1.0):
+    """`tempo` makes up for a pitch shift, which also speeds up or slows down playback."""
     try:
         from piper_tts import SynthesisConfig
     except ImportError:
         from piper import SynthesisConfig
-    return SynthesisConfig(length_scale=length_scale(rate))
+    return SynthesisConfig(length_scale=length_scale(rate) * tempo)
 
 
 class PiperRunner:
@@ -59,7 +69,7 @@ class PiperRunner:
     def __init__(self, voice: str = DEFAULT_VOICE, voice_dir: Path = VOICE_DIR, *,
                  downloader: Callable | None = None, loader: Callable | None = None,
                  player: Callable | None = None, config_factory: Callable | None = None,
-                 print_fn: Callable[[str], None] = print):
+                 print_fn: Callable[[str], None] = print, pitch: int = 0):
         self.voice_name = voice
         self.voice_dir = Path(voice_dir)
         self._downloader = downloader or _default_downloader
@@ -67,6 +77,7 @@ class PiperRunner:
         self._player = player or _default_player
         self._config_factory = config_factory or _synthesis_config
         self._print = print_fn
+        self.pitch = pitch
         self._voice = None
 
     def prepare(self) -> None:
@@ -81,8 +92,13 @@ class PiperRunner:
 
     def __call__(self, text: str, rate: int) -> None:
         self.prepare()
-        chunks = list(self._voice.synthesize(text, self._config_factory(rate)))
+        factor = pitch_factor(self.pitch)
+        chunks = list(self._voice.synthesize(text, self._config_factory(rate, factor)))
         if not chunks:
             return
-        audio = np.concatenate([np.asarray(chunk.audio_int16_array, dtype=np.int16) for chunk in chunks])
-        self._player(audio, chunks[0].sample_rate)
+        sample_rate = chunks[0].sample_rate
+        speech = np.concatenate([np.asarray(chunk.audio_int16_array, dtype=np.int16) for chunk in chunks])
+        audio = np.concatenate([np.zeros(int(sample_rate * LEAD_SILENCE), dtype=np.int16), speech,
+                                np.zeros(int(sample_rate * TAIL_SILENCE), dtype=np.int16)])
+        # Playing at a different sample rate shifts the pitch (and speed, which length_scale already offset).
+        self._player(audio, int(sample_rate * factor))

@@ -42,6 +42,8 @@ google = "https://www.google.com/search?q={query}"
 # speech_engine = "piper"
 # Other Piper voices to try: en_US-lessac-medium, en_US-amy-medium, en_US-ryan-high, en_GB-alba-medium
 # piper_voice = "en_GB-alan-medium"
+# Deeper or higher voice: negative numbers are deeper (try -6 to -12), positive are higher. 0 = unchanged.
+# speech_pitch = 0
 
 [steam]            # optional nicknames, e.g. "open cs2 on steam"; value is the Steam app id
 # Installed games are found automatically. Use this for short names or games Lion can't see.

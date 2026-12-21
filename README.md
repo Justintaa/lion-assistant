@@ -39,6 +39,22 @@ Enter, audio lives in memory only, and it is thrown away after it is transcribed
 Use Python 3.13 or 3.14. If Lion mishears you, set `stt_model = "small.en"` under `[settings]`
 in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unknown_commands.log`.
 
+## Controlling the PC
+
+| Say | Does |
+|---|---|
+| "volume up" / "volume down" | changes volume by 10% |
+| "set volume to 40" | sets the volume |
+| "mute" | toggles mute |
+| "pause" / "play" / "next song" / "previous song" | media keys (Spotify, YouTube, and so on) |
+| "lock the computer" | locks the screen |
+| "take a screenshot" | saves a PNG to Pictures\\Screenshots |
+| "show desktop" | minimizes everything |
+| "what time is it" / "what's the date" | answers out loud |
+
+These are deliberately harmless: nothing that shuts down, closes programs, or deletes files, so a
+misheard command can't do real damage.
+
 ## Spoken replies
 
 In voice and wake word modes Lion answers out loud with the voice built into Windows (nothing to install,

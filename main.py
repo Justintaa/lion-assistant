@@ -29,7 +29,7 @@ def make_speaker(shortcuts, quiet: bool):
         try:
             from lion.neural_voice import PiperRunner
 
-            natural = PiperRunner(shortcuts.piper_voice)
+            natural = PiperRunner(shortcuts.piper_voice, pitch=shortcuts.speech_pitch)
             natural.prepare()                       # downloads the voice the first time
             runner = FallbackRunner(natural, windows)
         except Exception as error:                  # not installed, offline, unknown voice name, ...

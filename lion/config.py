@@ -31,6 +31,7 @@ class Shortcuts:
     speech_voice: str | None = None                        # a Windows voice name from `main.py --voices`; None = default
     speech_engine: str = "piper"                           # "piper" (natural, downloads a voice once) or "windows"
     piper_voice: str = "en_GB-alan-medium"                 # which Piper voice to use
+    speech_pitch: int = 0                                  # negative = deeper voice, positive = higher (about -20 to 20)
 
 
 def load_shortcuts(path: Path | None = None) -> Shortcuts:
@@ -54,4 +55,5 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         speech_voice=data.get("settings", {}).get("speech_voice"),
         speech_engine=str(data.get("settings", {}).get("speech_engine", "piper")).lower(),
         piper_voice=str(data.get("settings", {}).get("piper_voice", "en_GB-alan-medium")),
+        speech_pitch=int(data.get("settings", {}).get("speech_pitch", 0)),
     )
