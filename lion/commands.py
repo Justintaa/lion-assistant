@@ -16,9 +16,10 @@ from typing import Callable
 from urllib.parse import quote_plus
 
 from .folders import LATEST_IN, find_folder, newest_file
-from .closing import Confirmation, close_process, exe_for_app, is_safe_exe, REFUSED_WORDS
+from .closing import Confirmation, REFUSED_WORDS, close_process, exe_for_app, full, is_safe_exe
 from .config import ROOT, Shortcuts
 from .router import Command, normalize, parse
+from .weather import WeatherClient, WeatherError
 from .spotify import NotConnected, SpotifyClient, SpotifyError
 from .timers import handle_timer
 from .steam_scan import find_game, normalize_name, scan_steam_library
@@ -213,6 +214,32 @@ def play_on_spotify(cmd: Command, shortcuts: Shortcuts, opener: Opener, spotify=
         return str(error)
 
 
+class LastReply:
+    """What Lion said last, for "say that again"."""
+
+    def __init__(self):
+        self.value: str | None = None
+
+
+DEFAULT_LAST = LastReply()
+
+
+def weather_report(cmd: Command, shortcuts: Shortcuts, opener: Opener, weather=None) -> str:
+    """Spoken weather if a city is set (and the service answers); otherwise Google's weather page."""
+    def google(note: str) -> str:
+        template = shortcuts.search.get("google") or "https://www.google.com/search?q={query}"
+        opener(template.format(query=quote_plus("weather " + (shortcuts.weather_city or ""))))
+        return note
+
+    if not (weather or shortcuts.weather_city):
+        return google("Opening the weather on Google. Set weather_city in your settings and I'll say it out loud instead.")
+    client = weather or WeatherClient(shortcuts.weather_city, shortcuts.weather_region, shortcuts.weather_units)
+    try:
+        return full(client.report(cmd.target, cmd.query or "rain"))
+    except WeatherError as error:
+        return google(f"{error} I opened Google's weather instead.")
+
+
 def close_app(cmd: Command, shortcuts: Shortcuts, confirm: Confirmation, closer=close_process) -> str:
     name = cmd.target.strip()
     bare = re.sub(r"^(?:the|my)\s+", "", name)               # "close my files" can mean an app called "my files"
@@ -238,7 +265,7 @@ def show_help(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
             "Say 'open <name>', 'search <thing> on <site>', 'open <game> on steam', 'volume up', "
             "'set volume to 40', 'mute', 'pause', 'next song', 'lock the computer', 'take a screenshot', "
             "'show desktop', 'what time is it', 'set a timer for 5 minutes', 'wake me up at 7 AM', "
-            "'remind me to call mom at 5 PM', 'what timers do I have', 'play <song> on Spotify', 'close <app>', 'open gmail on opera', 'open my screenshots from my files', 'open my latest download', 'run my gaming routine', or just ask a question and I'll Google it.")
+            "'remind me to call mom at 5 PM', 'what timers do I have', 'play <song> on Spotify', 'close <app>', 'open gmail on opera', 'open my screenshots from my files', 'open my latest download', 'run my gaming routine', 'what's the weather', 'next tab', 'say that again', or just ask a question and I'll Google it.")
 
 
 def open_steam_game(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
@@ -296,10 +323,10 @@ def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
         f.write(f"{datetime.now().isoformat(timespec='seconds')}\t{text}\n")
 
 
-def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
+def _handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
            log_path: Path = UNKNOWN_LOG, launcher: Callable[[str], object] = launch_app,
            system: SystemControl | None = None, scheduler=None, confirm: Confirmation | None = None,
-           closer=close_process, spotify=None, _in_routine: bool = False) -> str:
+           closer=close_process, spotify=None, _in_routine: bool = False, weather=None) -> str:
     confirm = confirm or DEFAULT_CONFIRM
     answer = confirm.answer(text)          # a waiting "Close Spotify?" gets first look at what you said
     if answer is not None:
@@ -319,11 +346,14 @@ def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
         return play_on_spotify(cmd, shortcuts, opener, spotify)
     if cmd.kind == "close":
         return close_app(cmd, shortcuts, confirm, closer)
+    if cmd.kind == "weather":
+        return weather_report(cmd, shortcuts, opener, weather)
     if cmd.kind == "routine":
         if _in_routine:
             return "A routine can't start another routine."
         return run_routine(cmd, shortcuts, lambda step: handle(
-            step, shortcuts, opener, log_path, launcher, system, scheduler, confirm, closer, spotify, _in_routine=True))
+            step, shortcuts, opener, log_path, launcher, system, scheduler, confirm, closer, spotify,
+            _in_routine=True, weather=weather))
     if cmd.kind == "open_in":
         return open_in(cmd, shortcuts, opener, launcher, log_path)
     if cmd.kind == "latest":
@@ -331,3 +361,16 @@ def handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
     if cmd.kind == "open":
         return open_target(cmd, shortcuts, opener, launcher, log_path)
     return HANDLERS[cmd.kind](cmd, shortcuts, opener)
+
+
+def handle(text: str, shortcuts: Shortcuts, *args, last: LastReply | None = None, **kwargs) -> str:
+    """Run one spoken or typed command and return Lion's reply. Also remembers it for "say that again"."""
+    memory = last or DEFAULT_LAST
+    nested = kwargs.get("_in_routine", False)
+    cmd = None if nested else parse(text)
+    if cmd is not None and cmd.kind == "repeat":
+        return full(memory.value) if memory.value else "I haven't said anything yet."
+    reply = _handle(text, shortcuts, *args, **kwargs)
+    if not nested and not getattr(reply, "expects_answer", False):
+        memory.value = str(reply)
+    return reply

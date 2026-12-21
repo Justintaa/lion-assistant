@@ -88,6 +88,19 @@ Say the whole thing in one go (what and when). Lion repeats the time it picked, 
 Everything is saved in `data/reminders.json` (private, never committed). If Lion was closed when something
 went off, it tells you the next time it starts. Alerts still sound while listening is muted.
 
+## Browser, weather and repeating
+
+| Say | Does |
+|---|---|
+| "next tab" / "previous tab" / "close tab" / "new tab" / "reopen the closed tab" | tab control |
+| "refresh" / "go back" / "go forward" / "scroll down" / "scroll up" / "zoom in" / "full screen" | page control |
+| "what's the weather" / "weather tomorrow" / "is it going to rain" | answered out loud |
+| "say that again" / "repeat that" | repeats the last reply |
+
+Browser keys are only sent when a browser (Chrome, Opera, Edge, Firefox, Brave, Vivaldi) is the window in front.
+For spoken weather, set `weather_city` (and `weather_region`) under `[settings]`; it uses Open-Meteo, which is free
+and needs no account. Without a city, Lion opens Google's weather instead.
+
 ## Opening things your way
 
 | Say | Does |

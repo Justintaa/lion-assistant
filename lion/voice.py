@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Callable
 
+from .listener import say_reply
+
 QUIT_WORDS = {"q", "quit", "exit"}
 
 
@@ -30,4 +32,4 @@ def run_voice_loop(recorder, transcriber, handler: Callable[[str], str], get_pro
         reply = handler(text)
         print_fn(reply)
         if speak:
-            speak(reply)
+            say_reply(speak, reply)

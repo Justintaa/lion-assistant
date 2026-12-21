@@ -13,7 +13,7 @@ WAKE_WORD = re.compile(r"^(?:hey|ok|okay)\s+(?:lion|jarvis)\b\s*", re.IGNORECASE
 
 @dataclass(frozen=True)
 class Command:
-    kind: str            # "help", "scan", "system", "timer", "close", "spotify", "steam", "search", "google", "latest", "routine", "open_in" or "open"
+    kind: str            # "help", "scan", "system", "timer", "close", "spotify", "steam", "search", "google", "latest", "routine", "open_in", "weather", "repeat" or "open"
     target: str          # game, site or shortcut name; for "system" it is the action, like "volume_up"
     query: str = ""      # only used by "search"
 
@@ -52,6 +52,19 @@ SYSTEM_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("lock", _p(r"^lock(?:ed)?(?: (?:the |my )?(?:computer|pc|screen))?$")),
     ("screenshot", _p(r"^(?:take |grab |capture )?(?:a |my )?(?:screenshot|screen shot)(?: of (?:my |the )?screen)?$|^capture (?:my |the )?screen$")),
     ("show_desktop", _p(r"^(?:show|go to|take me to) (?:the |my )?desktop$|^minimi[sz]e (?:everything|all|all windows)$")),
+    ("tab_next", _p(r"^(?:next tab|switch tab|go to (?:the )?next tab|tab right|tab forward)$")),
+    ("tab_prev", _p(r"^(?:previous tab|last tab|go to (?:the )?previous tab|tab left|tab back)$")),
+    ("tab_close", _p(r"^close (?:the |this |my )?(?:current )?tab$")),
+    ("tab_new", _p(r"^(?:new tab|(?:open|make|create) (?:a )?new tab)$")),
+    ("tab_reopen", _p(r"^(?:reopen|restore|bring back|undo close) (?:the |my |that )?(?:last |closed )?(?:closed )?tab$")),
+    ("page_refresh", _p(r"^(?:refresh|reload)(?: (?:the |this )?page)?$")),
+    ("page_back", _p(r"^(?:go back|go back a page|back a page|previous page|page back)$")),
+    ("page_forward", _p(r"^(?:go forward|go forward a page|forward a page|next page|page forward)$")),
+    ("scroll_down", _p(r"^(?:scroll down(?: a (?:bit|little))?|page down|scroll)$")),
+    ("scroll_up", _p(r"^(?:scroll up(?: a (?:bit|little))?|page up)$")),
+    ("zoom_in", _p(r"^zoom in$")),
+    ("zoom_out", _p(r"^zoom out$")),
+    ("fullscreen", _p(r"^(?:full ?screen|go full ?screen|make it full ?screen|exit full ?screen|toggle full ?screen)$")),
     ("time_now", _p(r"^what(?:'s| is)? (?:the )?time(?: is it)?(?: now)?$|^what time is it(?: now)?$|^(?:check|tell me|give me|say) (?:the )?time$|^tell me the time$")),
     ("date_today", _p(r"^what(?:'s| is)? (?:the )?(?:date|day)(?: is it)?(?: today)?$|^what day is it(?: today)?$|^what is today'?s date$|^(?:check|tell me|give me|say) (?:the |today'?s )?(?:date|day)$")),
 ]
@@ -82,6 +95,10 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
     ("spotify", re.compile(r"^(?P<verb>play|put on|queue up|search(?: for)?|look up|find)\s+(?P<query>.+?)\s+(?:on|in|from|with|at)\s+spotify$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),
+    ("repeat", re.compile(r"^(?:say (?:that|it) again|repeat (?:that|it)|what did you say|come again|say that one more time)$")),
+    ("weather_now", re.compile(r"^(?:(?:what(?:'s| is)|how(?:'s| is)) (?:the )?|tell me (?:the )?|check (?:the )?|give me (?:the )?)?(?:weather|temperature|forecast)(?: like)?(?: (?:today|right now|now|outside|out there|like outside|this morning))?$|^(?:what(?:'s| is)|how(?:'s| is)) it (?:like )?(?:out|outside)(?: there| today)?$|^how (?:hot|cold|warm) is it(?: outside| out there)?$|^do i need a (?:jacket|coat)(?: today)?$")),
+    ("weather_tomorrow", re.compile(r"^(?:(?:what(?:'s| is)|how(?:'s| is)) (?:the )?)?(?:weather|forecast)(?: like)? (?:for )?tomorrow$|^what(?:'s| is) tomorrow'?s (?:weather|forecast)(?: like)?$")),
+    ("weather_rain", re.compile(r"^(?:is it going to|is it gonna|will it|is it|are we getting|will we get)\s+(?P<noun>rain|snow|raining|snowing)(?:\s+(?P<day>today|tonight|tomorrow))?$|^do i need an umbrella(?:\s+(?P<day2>today|tomorrow))?$")),
     ("latest", re.compile(r"^(?:open|show|pull up|play|show me)\s+(?:my |the )?(?:latest|last|newest|most recent)\s+(?P<target>[\w ]+?)$")),
     ("routine", re.compile(r"^(?:(?:run|start|do|begin|launch|activate|open)\s+(?:my |the )?|my )(?P<target>[\w ]+?)\s+routine$")),
     ("open_in", re.compile(r"^(?:open|start|launch|go to|pull up)\s+(?P<target>.+?)\s+(?:on|in|from|with|using|inside)\s+(?P<query>.+)$")),
@@ -111,6 +128,14 @@ def parse(text: str) -> Command | None:
         match = pattern.match(cleaned)
         if match:
             groups = match.groupdict()
+            if kind.startswith("weather_"):
+                if kind == "weather_rain":
+                    day = groups.get("day") or groups.get("day2") or "today"
+                    noun = "snow" if (groups.get("noun") or "").startswith("snow") else "rain"
+                    return Command("weather", "rain_tomorrow" if day == "tomorrow" else "rain_today", noun)
+                return Command("weather", kind[len("weather_"):])
+            if kind == "repeat":
+                return Command("repeat", "")
             if kind == "spotify":       # "play" really plays; "search"/"look up"/"find" only open the search page
                 target = "play" if groups["verb"] in ("play", "put on", "queue up") else "search"
                 return Command(kind=kind, target=target, query=groups["query"].strip())

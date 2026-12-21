@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+- **Spoken weather**: "what's the weather", "what's the weather tomorrow", "is it going to rain", "do I need an umbrella".
+  Uses Open-Meteo (free, no account). Set `weather_city` (and `weather_region`) in your settings; without them Lion opens
+  Google's weather instead, and it also falls back to Google if the service is down.
+- **Browser control**: "next tab", "previous tab", "close tab", "new tab", "reopen the closed tab", "refresh", "go back",
+  "go forward", "scroll down/up", "zoom in/out", "full screen". These are only sent when a web browser is the window in
+  front, so "close tab" can never hit another program.
+- **"Say that again"** / "repeat that" repeats Lion's last reply, in full.
+
 ## 0.12.0
 - **Pick the app**: "open gmail on opera", "open youtube in opera", "open a new tab on opera". Only web links from your
   `[sites]` list are ever handed to a browser.

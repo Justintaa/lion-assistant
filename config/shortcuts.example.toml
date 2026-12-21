@@ -51,6 +51,11 @@ google = "https://www.google.com/search?q={query}"
 # speech_pitch = 0
 
 # Make "play X on Spotify" really play (needs Premium). Setup steps: run main.py --spotify-login
+# Spoken weather (free, no account). Without a city, "what's the weather" just opens Google.
+# weather_city = "Huntley"
+# weather_region = "Illinois"      # helps pick the right city
+# weather_units = "fahrenheit"     # or "celsius"
+
 # spotify_client_id = "paste your Client ID here"
 # What Lion says when it hears its name. Make the list empty ([]) to go back to a beep.
 # wake_replies = ["Yes?", "Yes, sir?", "What's up?", "Go ahead."]

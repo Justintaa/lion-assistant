@@ -190,7 +190,7 @@ import pytest as _pytest
     ("how big is america?", "how big is america"),
     ("hey lion, what's the tallest mountain in the world", "what's the tallest mountain in the world"),
     ("who won the super bowl in 2020", "who won the super bowl in 2020"),
-    ("is it going to rain tomorrow", "is it going to rain tomorrow"),
+    ("is the moon bigger than mars", "is the moon bigger than mars"),
     ("google best pizza near me", "best pizza near me"),
     ("search for hiking boots", "hiking boots"),
     ("look up the capital of france", "the capital of france"),

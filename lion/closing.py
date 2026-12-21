@@ -29,11 +29,18 @@ NO = {"no", "nope", "nah", "cancel", "dont", "don't", "stop", "never", "negative
 class Reply(str):
     """A normal reply, except Lion should listen for an answer straight away (a yes or no)."""
     expects_answer = False
+    speak_in_full = False        # say the whole thing, not just the first sentence (weather, repeats)
 
 
 def asking(text: str) -> Reply:
     reply = Reply(text)
     reply.expects_answer = True
+    return reply
+
+
+def full(text: str) -> Reply:
+    reply = Reply(text)
+    reply.speak_in_full = True
     return reply
 
 

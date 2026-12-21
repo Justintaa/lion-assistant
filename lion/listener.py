@@ -27,6 +27,14 @@ def frame_level(frame: np.ndarray) -> float:
     return float(np.sqrt(np.mean(np.square(audio))))
 
 
+def say_reply(speak: Callable, reply: str) -> None:
+    """Speak a reply. Weather and repeats ask to be spoken in full; everything else is shortened by the speaker."""
+    if getattr(reply, "speak_in_full", False):
+        speak(reply, shorten=False)
+    else:
+        speak(reply)
+
+
 def default_beep() -> None:
     """A short beep so you know when to speak."""
     try:
@@ -156,7 +164,7 @@ def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], 
                 reply = handler(text)
                 print_fn(reply)
                 if speak:
-                    speak(reply)            # blocks until finished; the microphone is drained right after
+                    say_reply(speak, reply)  # blocks until finished; the microphone is drained right after
                 if getattr(reply, "expects_answer", False):     # e.g. "Close Spotify?": listen once more, no wake word
                     frames.drain()
                     heard = capture(frames, no_speech_timeout=5.0)
@@ -165,7 +173,7 @@ def run_wake_loop(frames, detector, transcriber, handler: Callable[[str], str], 
                     final = handler(answer or "no")             # silence counts as no, the safe choice
                     print_fn(final)
                     if speak:
-                        speak(final)
+                        say_reply(speak, final)
         except Exception as error:          # keep listening no matter what one command did
             print_fn(f"Something went wrong with that command: {error}")
         frames.drain()

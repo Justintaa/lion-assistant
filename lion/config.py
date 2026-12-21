@@ -41,6 +41,9 @@ class Shortcuts:
     piper_voice: str = "en_GB-alan-medium"                 # which Piper voice to use
     wake_replies: list[str] = field(default_factory=lambda: list(DEFAULT_WAKE_REPLIES))  # said when it hears its name
     spotify_client_id: str | None = None                   # makes "play X on Spotify" really play (see README)
+    weather_city: str | None = None                        # makes "what's the weather" spoken (else it opens Google)
+    weather_region: str | None = None                      # e.g. "Illinois", to pick the right city
+    weather_units: str = "fahrenheit"                      # or "celsius"
     speech_pitch: int = 0                                  # negative = deeper voice, positive = higher (about -20 to 20)
 
 
@@ -70,6 +73,9 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         speech_engine=str(data.get("settings", {}).get("speech_engine", "piper")).lower(),
         piper_voice=str(data.get("settings", {}).get("piper_voice", "en_GB-alan-medium")),
         speech_pitch=int(data.get("settings", {}).get("speech_pitch", 0)),
+        weather_city=(str(data.get("settings", {}).get("weather_city", "")).strip() or None),
+        weather_region=(str(data.get("settings", {}).get("weather_region", "")).strip() or None),
+        weather_units=str(data.get("settings", {}).get("weather_units", "fahrenheit")),
         spotify_client_id=(str(data.get("settings", {}).get("spotify_client_id", "")).strip() or None),
         wake_replies=[str(r) for r in data.get("settings", {}).get("wake_replies", DEFAULT_WAKE_REPLIES)],
     )

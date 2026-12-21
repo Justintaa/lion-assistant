@@ -1,8 +1,9 @@
-"""Controls for the PC itself: volume, media keys, lock, screenshot, show desktop.
+"""Controls for the PC itself: volume, media keys, lock, screenshot, show desktop, browser tabs.
 
-No extra packages: volume and media use the same keys your keyboard sends. Everything here is
-harmless on purpose (nothing that shuts down, closes programs, or deletes). Windows only; on
-anything else each action raises OSError and Lion says so.
+No extra packages: these use the same keys your keyboard sends. Nothing here shuts down, restarts or
+deletes. Browser keys (next tab, close tab, refresh...) are only sent when a web browser is the window
+in front, so "close tab" can't hit some other program. Windows only; on anything else each action
+raises OSError and Lion says so.
 """
 from __future__ import annotations
 
@@ -17,7 +18,14 @@ from typing import Callable
 VK_VOLUME_MUTE, VK_VOLUME_DOWN, VK_VOLUME_UP = 0xAD, 0xAE, 0xAF
 VK_MEDIA_NEXT, VK_MEDIA_PREV, VK_MEDIA_PLAY_PAUSE = 0xB0, 0xB1, 0xB3
 VK_LWIN, VK_D = 0x5B, 0x44
+VK_CONTROL, VK_SHIFT, VK_ALT, VK_TAB = 0x11, 0x10, 0x12, 0x09
+VK_T, VK_W, VK_F5, VK_F11 = 0x54, 0x57, 0x74, 0x7A
+VK_LEFT, VK_RIGHT, VK_PAGE_UP, VK_PAGE_DOWN = 0x25, 0x27, 0x21, 0x22
+VK_PLUS, VK_MINUS = 0xBB, 0xBD
 KEYEVENTF_KEYUP = 0x0002
+
+BROWSERS = {"chrome.exe", "opera.exe", "opera_gx.exe", "msedge.exe", "firefox.exe", "brave.exe", "vivaldi.exe",
+            "arc.exe", "duckduckgo.exe"}
 
 VOLUME_PER_PRESS = 2          # Windows changes the volume by 2% per key press
 STEP_PERCENT = 10             # "volume up" = 10%
@@ -51,6 +59,24 @@ def _default_key_sender(keys: list[int], hold: bool = False) -> None:
             user32.keybd_event(key, 0, KEYEVENTF_KEYUP, 0)
 
 
+def _default_foreground() -> str | None:
+    """The program name of the window in front, like "opera.exe". None if it can't be told."""
+    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+    pid = ctypes.c_ulong()
+    user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
+    handle = kernel32.OpenProcess(0x1000, False, pid.value)       # query-limited-information
+    if not handle:
+        return None
+    try:
+        size = ctypes.c_ulong(520)
+        buffer = ctypes.create_unicode_buffer(size.value)
+        if kernel32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
+            return os.path.basename(buffer.value).lower()
+        return None
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def _default_screenshot(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _SCREENSHOT_SCRIPT],
@@ -68,12 +94,13 @@ class SystemControl:
 
     def __init__(self, key_sender: Callable | None = None, screenshot: Callable[[Path], None] | None = None,
                  locker: Callable[[], None] | None = None, now: Callable[[], datetime] = datetime.now,
-                 screenshot_dir: Path = SCREENSHOT_DIR):
+                 screenshot_dir: Path = SCREENSHOT_DIR, foreground: Callable[[], str | None] | None = None):
         self._keys = key_sender or _default_key_sender
         self._screenshot = screenshot or _default_screenshot
         self._lock = locker or _default_locker
         self._now = now
         self.screenshot_dir = Path(screenshot_dir)
+        self._foreground = foreground or _default_foreground
 
     def _press(self, key: int, times: int = 1) -> None:
         try:
@@ -131,6 +158,56 @@ class SystemControl:
         path = self.screenshot_dir / f"Lion-{self._now():%Y%m%d-%H%M%S}.png"
         self._screenshot(path)
         return "Screenshot saved to your Pictures folder."
+
+    def _in_browser(self, keys: list[int], done: str, hold: bool = True) -> str:
+        """Send keys to the browser in front. Does nothing, and says so, if something else is in front."""
+        try:
+            app = (self._foreground() or "").lower()
+            if app not in BROWSERS:
+                return "Your browser isn't in front, so I didn't press anything."
+            self._keys(keys, hold=hold)
+        except AttributeError as error:
+            raise OSError("not Windows") from error
+        return done
+
+    def tab_next(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_TAB], "Next tab.")
+
+    def tab_prev(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_SHIFT, VK_TAB], "Previous tab.")
+
+    def tab_close(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_W], "Closed the tab.")
+
+    def tab_new(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_T], "New tab.")
+
+    def tab_reopen(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_SHIFT, VK_T], "Reopened the closed tab.")
+
+    def page_refresh(self) -> str:
+        return self._in_browser([VK_F5], "Refreshing.", hold=False)
+
+    def page_back(self) -> str:
+        return self._in_browser([VK_ALT, VK_LEFT], "Going back.")
+
+    def page_forward(self) -> str:
+        return self._in_browser([VK_ALT, VK_RIGHT], "Going forward.")
+
+    def scroll_down(self) -> str:
+        return self._in_browser([VK_PAGE_DOWN], "Scrolling down.", hold=False)
+
+    def scroll_up(self) -> str:
+        return self._in_browser([VK_PAGE_UP], "Scrolling up.", hold=False)
+
+    def zoom_in(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_PLUS], "Zooming in.")
+
+    def zoom_out(self) -> str:
+        return self._in_browser([VK_CONTROL, VK_MINUS], "Zooming out.")
+
+    def fullscreen(self) -> str:
+        return self._in_browser([VK_F11], "Toggled full screen.", hold=False)
 
     def time_now(self) -> str:
         return "It's " + self._now().strftime("%I:%M %p").lstrip("0") + "."
