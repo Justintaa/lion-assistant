@@ -21,9 +21,20 @@ def text_loop(shortcuts) -> None:
 
 
 def make_speaker(shortcuts, quiet: bool):
-    from lion.speech import Speaker
+    from lion.speech import FallbackRunner, Speaker, make_powershell_runner
 
-    return Speaker(enabled=shortcuts.speak and not quiet, rate=shortcuts.speech_rate)
+    windows = make_powershell_runner(shortcuts.speech_voice)
+    runner = windows
+    if shortcuts.speak and not quiet and shortcuts.speech_engine == "piper":
+        try:
+            from lion.neural_voice import PiperRunner
+
+            natural = PiperRunner(shortcuts.piper_voice)
+            natural.prepare()                       # downloads the voice the first time
+            runner = FallbackRunner(natural, windows)
+        except Exception as error:                  # not installed, offline, unknown voice name, ...
+            print(f"Couldn't set up the natural voice ({error}). Using the Windows voice instead.")
+    return Speaker(enabled=shortcuts.speak and not quiet, rate=shortcuts.speech_rate, runner=runner)
 
 
 def voice_mode(shortcuts, quiet: bool = False) -> None:
@@ -70,8 +81,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Lion, a voice assistant for opening things on your PC.")
     parser.add_argument("--voice", action="store_true", help="talk to Lion with your microphone (push-to-talk)")
     parser.add_argument("--listen", action="store_true", help="always listen for the wake word, then take a command")
+    parser.add_argument("--voices", action="store_true", help="list the voices Lion can speak with, then exit")
     parser.add_argument("--quiet", action="store_true", help="don't speak replies out loud")
     args = parser.parse_args()
+
+    if args.voices:
+        from lion.speech import list_voices
+
+        voices = list_voices()
+        print("\n".join(voices) if voices else "I couldn't list any voices on this PC.")
+        if voices:
+            print('\nPut one in config/shortcuts.toml under [settings], for example: speech_voice = "' + voices[0] + '"')
+        return
 
     shortcuts = load_shortcuts()
     shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)

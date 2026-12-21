@@ -35,6 +35,13 @@ google = "https://www.google.com/search?q={query}"
 # speak = true
 # Speaking speed from -10 (slow) to 10 (fast).
 # speech_rate = 1
+# Which voice to use. Run `python main.py --voices` to see the ones on your PC.
+# speech_voice = "Microsoft Zira Desktop"
+# Lion uses a natural-sounding voice (Piper) and downloads it once, about 60 MB. Set to "windows" to use
+# the built-in Windows voice instead.
+# speech_engine = "piper"
+# Other Piper voices to try: en_US-lessac-medium, en_US-amy-medium, en_US-ryan-high, en_GB-alba-medium
+# piper_voice = "en_GB-alan-medium"
 
 [steam]            # optional nicknames, e.g. "open cs2 on steam"; value is the Steam app id
 # Installed games are found automatically. Use this for short names or games Lion can't see.

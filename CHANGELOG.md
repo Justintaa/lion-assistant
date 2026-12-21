@@ -1,9 +1,15 @@
 # Changelog
 
+## 0.6.0
+- Natural-sounding voice with Piper, offline after a one-time voice download (about 60 MB)
+- Falls back to the Windows voice automatically if the natural voice can't load or fails
+- New settings: `speech_engine` and `piper_voice`
+
 ## 0.5.0
 - Spoken replies in `--voice` and `--listen` modes, using the voice built into Windows (no install, works offline)
 - Replies are shortened for speaking, and Lion finishes talking before it starts listening again
-- `--quiet` flag, and `speak` / `speech_rate` settings
+- `--quiet` flag, and `speak` / `speech_rate` / `speech_voice` settings
+- `--voices` lists the voices installed on the PC
 
 ## 0.4.0
 - Open programs on your PC: add them under `[apps]` in `config/shortcuts.toml`, then say "open VS Code"

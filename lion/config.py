@@ -28,6 +28,9 @@ class Shortcuts:
     input_device: int | str | None = None                  # microphone number or name; None = Windows default
     speak: bool = True                                     # speak replies out loud in --voice and --listen modes
     speech_rate: int = 1                                   # -10 (slow) to 10 (fast)
+    speech_voice: str | None = None                        # a Windows voice name from `main.py --voices`; None = default
+    speech_engine: str = "piper"                           # "piper" (natural, downloads a voice once) or "windows"
+    piper_voice: str = "en_GB-alan-medium"                 # which Piper voice to use
 
 
 def load_shortcuts(path: Path | None = None) -> Shortcuts:
@@ -48,4 +51,7 @@ def load_shortcuts(path: Path | None = None) -> Shortcuts:
         input_device=data.get("settings", {}).get("input_device"),
         speak=bool(data.get("settings", {}).get("speak", True)),
         speech_rate=int(data.get("settings", {}).get("speech_rate", 1)),
+        speech_voice=data.get("settings", {}).get("speech_voice"),
+        speech_engine=str(data.get("settings", {}).get("speech_engine", "piper")).lower(),
+        piper_voice=str(data.get("settings", {}).get("piper_voice", "en_GB-alan-medium")),
     )

@@ -42,7 +42,12 @@ in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unk
 ## Spoken replies
 
 In voice and wake word modes Lion answers out loud with the voice built into Windows (nothing to install,
-works offline). Use `--quiet` to turn it off, or set `speak = false` and `speech_rate` under `[settings]`.
+works offline). Use `--quiet` to turn it off, or set `speak = false`, `speech_rate` and `speech_voice` under `[settings]`.
+Run `python main.py --voices` to see which Windows voices your PC has.
+
+By default Lion uses a more natural voice from [Piper](https://github.com/rhasspy/piper). The first run downloads it
+(about 60 MB, into the gitignored `voices` folder); after that it works offline. Pick another with `piper_voice`,
+or set `speech_engine = "windows"`. If the natural voice fails for any reason, Lion falls back to the Windows one.
 Replies are shortened for speaking, and Lion finishes talking before it listens again, so it never hears itself.
 
 ## Opening programs

@@ -1,6 +1,6 @@
 import subprocess
 
-from lion.speech import MAX_SPOKEN_CHARS, Speaker, spoken_version
+from lion.speech import MAX_SPOKEN_CHARS, Speaker, list_voices, spoken_version
 
 
 def test_only_the_first_sentence_is_spoken():
@@ -60,3 +60,36 @@ def test_a_timeout_also_turns_speech_off():
 
     speaker = Speaker(runner=slow)
     assert speaker.say("hello.") is False and speaker.enabled is False
+
+
+def test_list_voices_cleans_up_the_output():
+    assert list_voices(lambda: "Microsoft David Desktop\r\n\r\n Microsoft Zira Desktop \r\n") == [
+        "Microsoft David Desktop", "Microsoft Zira Desktop"]
+
+
+def test_list_voices_returns_nothing_when_powershell_is_missing():
+    def broken():
+        raise FileNotFoundError("no powershell")
+
+    assert list_voices(broken) == []
+
+
+def test_voice_name_goes_in_the_environment_not_the_command(monkeypatch):
+    import lion.speech as speech
+
+    calls = {}
+    monkeypatch.setattr(speech.subprocess, "run", lambda cmd, **kw: calls.update(cmd=cmd, **kw))
+    speech.make_powershell_runner("Microsoft Zira Desktop")("Hello.", 2)
+    assert calls["env"]["LION_VOICE"] == "Microsoft Zira Desktop"
+    assert "Zira" not in " ".join(calls["cmd"])
+    assert calls["input"] == b"Hello." and "$s.Rate = 2" in calls["cmd"][-1]
+
+
+def test_tricky_voice_names_cannot_inject_commands(monkeypatch):
+    import lion.speech as speech
+
+    calls = {}
+    monkeypatch.setattr(speech.subprocess, "run", lambda cmd, **kw: calls.update(cmd=cmd, **kw))
+    nasty = "x'; Remove-Item C:\\ -Recurse; '"
+    speech.make_powershell_runner(nasty)("Hi.", 0)
+    assert nasty not in " ".join(calls["cmd"])
