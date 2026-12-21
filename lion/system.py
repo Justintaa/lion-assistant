@@ -118,6 +118,12 @@ class SystemControl:
         self._press(VK_VOLUME_DOWN, STEP_PERCENT // VOLUME_PER_PRESS)
         return "Volume down."
 
+    def change_volume(self, delta: int) -> str:
+        """Raise (positive) or lower (negative) the volume by roughly that many percent."""
+        amount = max(0, min(100, abs(delta)))
+        self._press(VK_VOLUME_UP if delta > 0 else VK_VOLUME_DOWN, round(amount / VOLUME_PER_PRESS))
+        return f"Volume {'up' if delta > 0 else 'down'} {amount} percent."
+
     def set_volume(self, percent: int) -> str:
         percent = max(0, min(100, percent))
         self._press(VK_VOLUME_DOWN, 100 // VOLUME_PER_PRESS)          # all the way down, then back up

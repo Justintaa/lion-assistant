@@ -7,6 +7,7 @@ Windows also handles steam:// links.
 from __future__ import annotations
 
 import os
+import random
 import re
 import subprocess
 import webbrowser
@@ -124,6 +125,17 @@ def _is_browser(key: str, command: str) -> bool:
     return exe in BROWSERS or any(name in key for name in ("opera", "chrome", "edge", "firefox", "brave", "vivaldi"))
 
 
+def _private_flag(key: str, command: str) -> str:
+    name = f"{key} {exe_for_app(command) or command}".lower()
+    if "opera" in name:
+        return "--private"
+    if "edge" in name:
+        return "--inprivate"
+    if "firefox" in name:
+        return "-private-window"
+    return "--incognito"               # Chrome, Brave, Vivaldi
+
+
 _FILE_MANAGERS = {"explorer", "explorer.exe"}
 _FILE_MANAGER_NAMES = {"my files", "file explorer", "files", "explorer", "windows explorer"}
 
@@ -148,6 +160,11 @@ def open_in(cmd: Command, shortcuts: Shortcuts, opener: Opener,
         return f"I don't have an app called {app_name}. Add it under [apps] in config/shortcuts.toml."
 
     try:
+        if re.fullmatch(r"(?:an? )?(?:new )?(?:private|incognito|in private)(?: (?:tab|window))?", cmd.target.strip()):
+            if not _is_browser(app_key, app_command):
+                return f"{app_key} doesn't have private windows."
+            launcher(app_command, _private_flag(app_key, app_command))
+            return f"Opening a private window in {app_key}."
         if re.fullmatch(r"(?:an? )?new (?:tab|window)", cmd.target.strip()):
             launcher(app_command)
             return f"Opening a new window in {app_key}."
@@ -217,6 +234,8 @@ def run_system(cmd: Command, system: SystemControl) -> str:
     try:
         if cmd.target == "set_volume":
             return system.set_volume(int(cmd.query))
+        if cmd.target in ("volume_up_by", "volume_down_by"):
+            return system.change_volume(int(cmd.query) * (1 if cmd.target == "volume_up_by" else -1))
         return getattr(system, cmd.target)()
     except OSError:
         return "I can only do that on Windows."
@@ -340,8 +359,16 @@ def google_search(cmd: Command, shortcuts: Shortcuts, opener: Opener) -> str:
     return f"Searching Google for {cmd.query}."
 
 
+DISMISS_REPLIES = ("Okay.", "Alright.", "No problem.", "Sure thing.", "Got it.")
+
+
+def dismiss(cmd: Command, shortcuts: Shortcuts, opener: Opener, chooser: Callable = random.choice) -> str:
+    """"Never mind" / "forget it": a short, friendly okay. Lion then goes back to waiting for its name."""
+    return chooser(DISMISS_REPLIES)
+
+
 DEFAULT_CONFIRM = Confirmation()
-HANDLERS = {"google": google_search, "help": show_help, "scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_target}
+HANDLERS = {"dismiss": dismiss, "google": google_search, "help": show_help, "scan": rescan_games, "steam": open_steam_game, "search": web_search, "open": open_target}
 
 
 def log_unknown(text: str, log_path: Path = UNKNOWN_LOG) -> None:
@@ -365,6 +392,8 @@ def _handle(text: str, shortcuts: Shortcuts, opener: Opener = webbrowser.open,
     if cmd is None:
         log_unknown(text, log_path)
         return "Sorry, I don't know how to do that yet. I saved it so you can teach me."
+    if cmd.kind == "dismiss":
+        return dismiss(cmd, shortcuts, opener)
     if cmd.kind == "system":
         return run_system(cmd, system or SystemControl())
     if cmd.kind == "timer":
@@ -399,6 +428,6 @@ def handle(text: str, shortcuts: Shortcuts, *args, last: LastReply | None = None
     if cmd is not None and cmd.kind == "repeat":
         return full(memory.value) if memory.value else "I haven't said anything yet."
     reply = _handle(text, shortcuts, *args, **kwargs)
-    if not nested and not getattr(reply, "expects_answer", False):
+    if not nested and not getattr(reply, "expects_answer", False) and not (cmd and cmd.kind == "dismiss"):
         memory.value = str(reply)
     return reply

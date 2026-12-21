@@ -293,3 +293,115 @@ def test_spoken_words_that_merely_end_in_a_dotted_word_are_left_alone():
     assert parse("what is 1.5 hours in minutes").kind == "google"
     assert parse("set a timer for 1.5 hours").target == "set_timer"
     assert parse("hey lion, open discord.").target == "discord"
+
+
+# ------------------------------------------------------------------ "never mind"
+@pytest.mark.parametrize("said", [
+    "never mind", "Never mind.", "nevermind", "forget it", "Oh, never mind!", "actually forget it", "scratch that",
+    "cancel that", "that's all", "that's it", "stop listening", "nothing", "don't worry about it", "never mind lion",
+])
+def test_never_mind_phrases_are_dismissals(said):
+    assert parse(said) == Command("dismiss", "", "")
+
+
+def test_dismissal_gets_a_short_okay_and_does_nothing_else(rig):
+    for said in ("never mind", "forget it", "that's all"):
+        assert rig.say(said) in commands.DISMISS_REPLIES
+    assert rig.launched == [] and rig.opened == [] and rig.logged() == ""
+
+
+def test_dismissal_replies_vary_and_can_be_chosen():
+    cmd = Command("dismiss", "", "")
+    assert commands.dismiss(cmd, None, None, chooser=lambda options: options[1]) == "Alright."
+    assert len(set(commands.DISMISS_REPLIES)) == len(commands.DISMISS_REPLIES) >= 4
+
+
+def test_dismissal_is_not_what_say_that_again_repeats(rig):
+    first = str(rig.say("open gmail"))
+    rig.say("never mind")
+    assert str(rig.say("say that again")) == first
+
+
+def test_dismissal_does_not_steal_real_commands():
+    assert parse("cancel the timer").kind == "timer"
+    assert parse("stop the music").target == "play_pause"
+    assert parse("open nothing").kind == "open"
+    assert parse("forget it all") is None
+
+
+def test_forget_it_cancels_a_waiting_close_question(tmp_path):
+    from lion.closing import Confirmation
+    sc = shortcuts(apps={**APPS, "spotify": "spotify:"})
+    confirm, closed = Confirmation(), []
+    ask = handle("close spotify", sc, confirm=confirm, closer=lambda *a: closed.append(a) or "x", log_path=tmp_path / "u.log")
+    assert getattr(ask, "expects_answer", False)
+    assert "leaving" in handle("forget it", sc, confirm=confirm, closer=lambda *a: closed.append(a) or "x", log_path=tmp_path / "u.log")
+    assert closed == []
+
+
+# ------------------------------------------------------------------ fixes from the unknown-commands log
+class FakeSystem:
+    def __init__(self):
+        self.calls = []
+
+    def change_volume(self, delta):
+        self.calls.append(delta)
+        return "ok"
+
+
+@pytest.mark.parametrize("said,target,amount", [
+    ("lower my volume by 10", "volume_down_by", "10"), ("raise the volume by 20 percent", "volume_up_by", "20"),
+    ("volume up by 10", "volume_up_by", "10"), ("turn down the volume by 15", "volume_down_by", "15"),
+])
+def test_volume_by_an_amount(said, target, amount):
+    assert parse(said) == Command("system", target, amount)
+
+
+def test_volume_by_changes_the_right_way(tmp_path):
+    fake = FakeSystem()
+    handle("lower my volume by 10", shortcuts(), system=fake, log_path=tmp_path / "u.log")
+    handle("raise the volume by 25", shortcuts(), system=fake, log_path=tmp_path / "u.log")
+    assert fake.calls == [-10, 25]
+
+
+def test_volume_presses_match_the_percent():
+    from lion.system import SystemControl
+    presses = []
+    system = SystemControl(key_sender=lambda keys: presses.append(keys))
+    assert system.change_volume(-10) == "Volume down 10 percent." and len(presses) == 5
+    presses.clear()
+    assert system.change_volume(30) == "Volume up 30 percent." and len(presses) == 15
+
+
+def test_my_volume_works_like_the_volume():
+    assert parse("raise my volume").target == "volume_up" and parse("lower my volume").target == "volume_down"
+
+
+@pytest.mark.parametrize("app,flag", [("opera", "--private"), ("chrome", "--incognito"), ("edge", "--inprivate"),
+                                      ("firefox", "-private-window")])
+def test_private_windows_use_the_right_flag(tmp_path, app, flag):
+    r = Rig(tmp_path, apps={app: app, "vs code": "code"})
+    assert r.say(f"open a private tab in {app}") == f"Opening a private window in {app}."
+    assert r.launched == [(app, flag)]
+    assert r.say("open an incognito window on vs code") == "vs code doesn't have private windows."
+
+
+def test_whisper_gluing_open_onto_an_address(rig):
+    assert parse("openexample.tv on Google") == Command("open_in", "example dot tv", "google")
+    assert rig.say("opennetflix.com") == "Searching Google for netflix.com."
+    assert rig.opened == ["https://www.google.com/search?q=netflix.com"]
+
+
+def test_video_that_again_is_say_that_again():
+    assert parse("video that again.").kind == "repeat" and parse("say that again").kind == "repeat"
+
+
+def test_open_something_in_spotify_plays_it():
+    assert parse("open bruno mars in spotify") == Command("spotify", "play", "bruno mars")
+    assert parse("open a new tab on spotify").kind == "open_in"
+
+
+def test_a_bare_folder_name_and_a_leading_and(rig):
+    assert rig.say("and my downloads folder") == "Opening downloads." and rig.launched == [(FOLDERS["downloads"],)]
+    assert parse("and open discord") == Command("open", "discord", "")
+    assert parse("also open steam").kind == "open" and parse("then open steam").kind == "open"

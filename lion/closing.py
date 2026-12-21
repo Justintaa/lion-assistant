@@ -68,7 +68,7 @@ class Confirmation:
         first = words[0] if words else ""
         if first in YES:
             return on_yes()
-        if first in NO or (words[:2] == ["never", "mind"]):
+        if first in NO or words[:2] in (["never", "mind"], ["forget", "it"]) or first == "nevermind":
             return on_no
         return None
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.3
+Fixes from the unknown-commands log.
+- **Volume by an amount:** "lower my volume by 10", "raise the volume by 20 percent", "volume up by 10". "My volume" works like "the volume".
+- **Private windows:** "open a private tab in Opera" (also incognito; uses the right flag for Opera, Chrome, Edge, Firefox).
+- **"Open X in Spotify"** now plays X, like "play X on Spotify".
+- **Whisper quirks:** "openexample.tv" (open glued to the address) works, "video that again" counts as "say that again", a
+  leading "and" / "also" / "then" is ignored, and just saying "my downloads folder" opens it.
+
+## 0.13.2
+- **"Never mind" / "forget it".** After "hey lion", say "never mind", "forget it", "scratch that", "cancel that", "that's all" or
+  "stop listening" and Lion answers with a short "Okay." / "Alright." / "No problem." and goes straight back to waiting for its
+  name. It also cancels a waiting "Close Spotify?" question.
+
 ## 0.13.1
 - **Sites Lion doesn't know now go to Google.** "Open example.tv on Opera" opens a Google search for it in Opera, and "open
   example.tv on Google" does the same in your default browser. Plain "open example.tv" (a web address) works too. Sites you

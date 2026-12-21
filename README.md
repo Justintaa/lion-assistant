@@ -95,7 +95,10 @@ went off, it tells you the next time it starts. Alerts still sound while listeni
 | "next tab" / "previous tab" / "close tab" / "new tab" / "reopen the closed tab" | tab control |
 | "refresh" / "go back" / "go forward" / "scroll down" / "scroll up" / "zoom in" / "full screen" | page control |
 | "what's the weather" / "weather tomorrow" / "is it going to rain" | answered out loud |
+| "lower my volume by 10" / "raise the volume by 20" | changes the volume by that many percent |
+| "open a private tab in opera" | opens a private window (Opera, Chrome, Edge, Firefox) |
 | "say that again" / "repeat that" | repeats the last reply |
+| "never mind" / "forget it" / "that's all" | Lion says "Okay." and goes back to waiting for its name |
 
 Browser keys are only sent when a browser (Chrome, Opera, Edge, Firefox, Brave, Vivaldi) is the window in front.
 For spoken weather, set `weather_city` (and `weather_region`) under `[settings]`; it uses Open-Meteo, which is free

@@ -18,7 +18,7 @@ class Command:
     query: str = ""      # only used by "search"
 
 
-POLITE_START = re.compile(r"^(?:(?:can|could|would|will) you|i (?:want|need) you to|go ahead and|please|just)\s+")
+POLITE_START = re.compile(r"^(?:(?:can|could|would|will) you|i (?:want|need) you to|go ahead and|please|just|and then|and|also|then)\s+")
 POLITE_END = re.compile(r"\s+(?:please|for me|now)$")
 
 
@@ -39,6 +39,7 @@ def normalize(text: str) -> str:
     """Lowercase, drop the wake word, politeness and punctuation, collapse whitespace."""
     text = text.strip().lower()
     text = WAKE_WORD.sub("", text)
+    text = re.sub(rf"^open(?=[a-z0-9-]+\.(?:{TLDS})\b)", "open ", text)       # Whisper hears "openexample.tv"
     text = re.sub(r"\bwww\.", "www dot ", text)
     for _ in range(3):                                              # "www.example.com" has two dots
         text = _ADDRESS_DOT.sub(r"\1 dot \2", text)
@@ -59,8 +60,10 @@ def _p(regex: str) -> re.Pattern:
 # Controls for the PC itself. (action name, pattern). `query` carries a number for set_volume.
 SYSTEM_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("set_volume", _p(r"^(?:set |turn |put )?(?:the )?(?:volume|sound) (?:to |at )?(?P<query>\d{1,3})(?: percent)?$")),
-    ("volume_up", _p(r"^(?:turn (?:the )?volume up|volume up|turn it up|louder|make it louder|turn up (?:the )?volume|raise (?:the )?volume|increase (?:the )?volume)$")),
-    ("volume_down", _p(r"^(?:turn (?:the )?volume down|volume down|turn it down|quieter|make it quieter|turn down (?:the )?volume|lower (?:the )?volume|decrease (?:the )?volume)$")),
+    ("volume_up_by", _p(r"^(?:(?:raise|increase|turn up|bump up|boost)\s+(?:the |my )?(?:volume|sound)|(?:turn )?(?:the |my )?(?:volume|sound) up)\s+by\s+(?P<query>\d{1,3})(?: percent)?$")),
+    ("volume_down_by", _p(r"^(?:(?:lower|decrease|reduce|turn down|bump down|drop)\s+(?:the |my )?(?:volume|sound)|(?:turn )?(?:the |my )?(?:volume|sound) down)\s+by\s+(?P<query>\d{1,3})(?: percent)?$")),
+    ("volume_up", _p(r"^(?:turn (?:the |my )?volume up|(?:the |my )?volume up|turn it up|louder|make it louder|turn up (?:the |my )?volume|raise (?:the |my )?volume|increase (?:the |my )?volume)$")),
+    ("volume_down", _p(r"^(?:turn (?:the |my )?volume down|(?:the |my )?volume down|turn it down|quieter|make it quieter|turn down (?:the |my )?volume|lower (?:the |my )?volume|decrease (?:the |my )?volume)$")),
     ("toggle_mute", _p(r"^(?:mute|unmute|toggle mute)(?: (?:the )?(?:volume|sound|audio|computer|pc|music))?$")),
     ("play_pause", _p(r"^(?:play|pause|resume|stop)(?: (?:the )?(?:music|song|media|video|playback))?$")),
     ("next_track", _p(r"^(?:next|skip)(?: (?:the )?(?:song|track))?$")),
@@ -105,13 +108,17 @@ TIMER_PATTERNS: list[tuple[str, re.Pattern]] = [
 
 # Order matters: the first pattern that matches wins.
 PATTERNS: list[tuple[str, re.Pattern]] = [
+    ("dismiss", re.compile(
+        r"^(?:(?:oh|ah|actually|um|uh|hm+|wait|no|ok|okay|sorry)\s+)*(?:never ?mind(?: that| it)?|forget (?:it|that|about it)|"
+        r"scratch that|cancel that|ignore that|stop listening|that'?s (?:all|it)|that will be all|nothing|"
+        r"it'?s (?:fine|nothing)|don'?t worry about it|no thanks)(?:\s+(?:lion|thanks|thank you))?$")),
     ("help", re.compile(r"^(?:help|what can you do|what do you know|list (?:my )?(?:commands|shortcuts|apps)|what commands do you (?:have|know))$")),
     ("scan", re.compile(r"^(?:rescan|scan|refresh|update|reload)\s+(?:my\s+)?(?:steam\s+)?(?:games|library)(?:\s+library)?$")),
     ("close", re.compile(r"^(?:close|quit|exit)\s+(?P<target>.+)$")),
     ("spotify", re.compile(r"^(?P<verb>play|put on|queue up|search(?: for)?|look up|find)\s+(?P<query>.+?)\s+(?:on|in|from|with|at)\s+spotify$")),
     ("steam", re.compile(r"^(?:open|launch|start|play|run)\s+(?P<target>.+?)\s+(?:on|in|from)\s+steam$")),
     ("search", re.compile(r"^(?:pull up|search for|search|look up|find|show me|get)\s+(?P<query>.+?)\s+(?:on|in|at)\s+(?P<target>[\w ]+)$")),
-    ("repeat", re.compile(r"^(?:say (?:that|it) again|repeat (?:that|it)|what did you say|come again|say that one more time)$")),
+    ("repeat", re.compile(r"^(?:(?:say|said|saying|video) (?:that|it) again|repeat (?:that|it)|what did you say|come again|say that one more time)$")),
     ("weather_now", re.compile(r"^(?:(?:what(?:'s| is)|how(?:'s| is)) (?:the )?|tell me (?:the )?|check (?:the )?|give me (?:the )?)?(?:weather|temperature|forecast)(?: like)?(?: (?:today|right now|now|outside|out there|like outside|this morning))?$|^(?:what(?:'s| is)|how(?:'s| is)) it (?:like )?(?:out|outside)(?: there| today)?$|^how (?:hot|cold|warm) is it(?: outside| out there)?$|^do i need a (?:jacket|coat)(?: today)?$")),
     ("weather_tomorrow", re.compile(r"^(?:(?:what(?:'s| is)|how(?:'s| is)) (?:the )?)?(?:weather|forecast)(?: like)? (?:for )?tomorrow$|^what(?:'s| is) tomorrow'?s (?:weather|forecast)(?: like)?$")),
     ("weather_rain", re.compile(r"^(?:is it going to|is it gonna|will it|is it|are we getting|will we get)\s+(?P<noun>rain|snow|raining|snowing)(?:\s+(?P<day>today|tonight|tomorrow))?$|^do i need an umbrella(?:\s+(?P<day2>today|tomorrow))?$")),
@@ -122,6 +129,7 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
     # Last resort: anything that sounds like a question, or "google ...", becomes a Google search.
     ("google", re.compile(r"^(?:google|search google for|search for|search|look up)\s+(?P<query>.+)$")),
     ("google", re.compile(r"^(?P<query>(?:how|what|what's|whats|who|who's|whom|why|when|where|which|is|are|was|were|can|could|does|did|will|would|should|define|explain|tell me about)(?:\s+\S+){2,})$")),
+    ("open", re.compile(r"^(?P<target>(?:my|the) [\w ]+? folder)$")),                    # just "my downloads folder"
 ]
 
 
@@ -155,5 +163,8 @@ def parse(text: str) -> Command | None:
             if kind == "spotify":       # "play" really plays; "search"/"look up"/"find" only open the search page
                 target = "play" if groups["verb"] in ("play", "put on", "queue up") else "search"
                 return Command(kind=kind, target=target, query=groups["query"].strip())
-            return Command(kind=kind, target=groups.get("target", "").strip(), query=groups.get("query", "").strip())
+            command = Command(kind=kind, target=groups.get("target", "").strip(), query=groups.get("query", "").strip())
+            if kind == "open_in" and command.query == "spotify" and not re.fullmatch(r"(?:an? )?(?:new|private)\b.*", command.target):
+                return Command("spotify", "play", command.target)     # "open bruno mars in spotify" plays it
+            return command
     return None
