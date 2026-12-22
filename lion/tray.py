@@ -1,6 +1,8 @@
 """The tray icon. Thin on purpose: the real logic is in background.py, where it can be tested."""
 from __future__ import annotations
 
+import sys
+import subprocess
 import os
 import threading
 import traceback
@@ -62,6 +64,8 @@ def run_tray(shortcuts, make_speaker, quiet: bool = False) -> None:
     icon.menu = pystray.Menu(
         pystray.MenuItem(lambda item: "Unmute" if controller.muted else "Mute listening",
                          lambda icon_, item: controller.toggle_mute(), default=True),
+        pystray.MenuItem("Voice volume",
+                         lambda icon_, item: subprocess.Popen([sys.executable, str(ROOT / "main.py"), "--volume"])),
         pystray.MenuItem("Open Lion folder", lambda icon_, item: os.startfile(ROOT)),
         pystray.MenuItem("Open log", lambda icon_, item: os.startfile(LOG_PATH)),
         pystray.MenuItem("Quit Lion", quit_lion),

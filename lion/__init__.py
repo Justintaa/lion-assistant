@@ -1,3 +1,3 @@
 """Lion: a small, always-improving voice assistant for opening things on your PC."""
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"

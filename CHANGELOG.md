@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+- **Voice volume slider.** Right-click the tray icon and choose Voice volume, or run `main.py --volume`. It changes only Lion's
+  voice, works right away, and is remembered after a restart. It doesn't affect the backup Windows voice.
+
 ## 0.14.0
 - **Finds your apps automatically.** "Open Discord" or "open IntelliJ" works with no setup if the app is in your Start Menu.
   Uninstallers and web links are skipped. Restart Lion after you install something new.

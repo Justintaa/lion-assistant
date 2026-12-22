@@ -90,8 +90,9 @@ To try Lion without a microphone, run `python main.py` and type your commands. T
 | `python main.py --spotify-login` | Connects Spotify, one time |
 | `python main.py --voices` | Lists the Windows voices on your PC |
 | `python main.py --say "hello"` | Tests your voice settings |
+| `python main.py --volume` | Opens a slider for how loud Lion talks |
 
-Add `--quiet` to turn off spoken replies. In tray mode, the icon is green while listening and grey while muted. Click it to mute, which closes the microphone.
+Add `--quiet` to turn off spoken replies. In tray mode, the icon is green while listening and grey while muted. Click it to mute, which closes the microphone. Right-click it and choose **Voice volume** to make Lion louder or quieter without changing the rest of your PC.
 
 ## Make it yours
 
@@ -175,7 +176,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The suite has 599 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
+The suite has 603 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
 
 ## Adding a command
 

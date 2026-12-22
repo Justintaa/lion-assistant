@@ -7,6 +7,7 @@ from lion.timers import SharedSpeaker, default_scheduler, make_notifier
 from lion.commands import handle
 from lion.config import load_shortcuts
 from lion.steam_scan import scan_steam_library
+from lion.voice_volume import load_volume
 
 
 def text_loop(shortcuts) -> None:
@@ -40,6 +41,7 @@ def make_speaker(shortcuts, quiet: bool):
             from lion.neural_voice import PiperRunner
 
             natural = PiperRunner(shortcuts.piper_voice, pitch=shortcuts.speech_pitch)
+            natural.get_volume = load_volume
             natural.prepare()                       # downloads the voice the first time
             runner = FallbackRunner(natural, windows)
         except Exception as error:                  # not installed, offline, unknown voice name, ...
@@ -122,6 +124,7 @@ def main() -> None:
     parser.add_argument("--voices", action="store_true", help="list the voices Lion can speak with, then exit")
     parser.add_argument("--say", nargs="?", const="Good evening. All systems are running normally.", metavar="TEXT",
                         help="speak a sample sentence with your current voice settings, then exit (for tuning)")
+    parser.add_argument("--volume", action="store_true", help="open a slider for how loud Lion talks")
     parser.add_argument("--spotify-login", action="store_true", help="connect Lion to your Spotify (one time) so it can play music")
     parser.add_argument("--quiet", action="store_true", help="don't speak replies out loud")
     args = parser.parse_args()
@@ -145,6 +148,12 @@ def main() -> None:
             print(f"Spotify login failed: {error}")
         return
 
+    if args.volume:
+        from lion.volume_window import open_volume_window
+
+        open_volume_window()
+        return
+    
     if args.voices:
         from lion.speech import list_voices
 

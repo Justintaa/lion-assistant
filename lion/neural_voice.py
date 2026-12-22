@@ -31,6 +31,11 @@ def length_scale(rate: int) -> float:
     """Piper's speed knob: below 1.0 is faster. Maps Lion's -10..10 speech_rate (0 = normal speed)."""
     return max(0.6, min(1.4, 1.0 - 0.04 * rate))
 
+def apply_volume(audio, percent):
+    """Scale the audio volume by a percentage (0-100)."""
+    percent = max(0, min(100, percent))
+    quieter = audio * (percent / 100)
+    return quieter.astype(np.int16)
 
 def _default_downloader(name: str, folder: Path) -> str:
     try:
@@ -80,6 +85,7 @@ class PiperRunner:
         self._config_factory = config_factory or _synthesis_config
         self._print = print_fn
         self.pitch = pitch
+        self.get_volume = lambda: 100     
         self._voice = None
         self._cache: dict[tuple[str, int], tuple[np.ndarray, int]] = {}
 
@@ -123,4 +129,5 @@ class PiperRunner:
     def __call__(self, text: str, rate: int) -> None:
         rendered = self._render(text, rate)
         if rendered is not None:
-            self._player(*rendered)
+            audio, sample_rate = rendered
+            self._player(apply_volume(audio, self.get_volume()), sample_rate)
