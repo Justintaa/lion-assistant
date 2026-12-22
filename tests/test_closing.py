@@ -36,7 +36,7 @@ def log(tmp_path):
 
 @pytest.mark.parametrize("command,exe", [
     ("spotify:", "Spotify.exe"), ("discord://", "Discord.exe"), ("steam://open/main", "steam.exe"),
-    ("code", "Code.exe"), ("wt", "WindowsTerminal.exe"), ("calc", "CalculatorApp.exe"),
+    ("x-github-client://", "GitHubDesktop.exe"), ("code", "Code.exe"), ("wt", "WindowsTerminal.exe"), ("calc", "CalculatorApp.exe"),
     ("opera", "opera.exe"), ("notepad", "notepad.exe"),
     (r"C:\Program Files\obs-studio\bin\64bit\obs64.exe", "obs64.exe"),
     (r"'E:\Editing\Adobe Premiere Pro 2026\Adobe Premiere Pro.exe'", "Adobe Premiere Pro.exe"),

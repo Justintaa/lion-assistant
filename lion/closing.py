@@ -20,7 +20,7 @@ REFUSED_WORDS = {"everything", "all", "all apps", "all windows", "all programs",
 # Programs whose process name isn't just the shortcut name.
 KNOWN_EXES = {"wt": "WindowsTerminal.exe", "calc": "CalculatorApp.exe", "code": "Code.exe"}
 KNOWN_SCHEMES = {"spotify:": "Spotify.exe", "discord:": "Discord.exe", "steam:": "steam.exe",
-                 "minecraft:": "MinecraftLauncher.exe"}
+                 "minecraft:": "MinecraftLauncher.exe", "x-github-client:": "GitHubDesktop.exe"}
 
 YES = {"yes", "yeah", "yep", "yup", "sure", "ok", "okay", "confirm", "correct", "affirmative", "definitely"}
 NO = {"no", "nope", "nah", "cancel", "dont", "don't", "stop", "never", "negative"}

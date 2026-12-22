@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.5
+- "Close GitHub Desktop" is understood when the app is set up with `"github desktop" = "x-github-client://"` under `[apps]`.
+
 ## 0.13.4
 - **Fewer false wake-ups while you sing or talk** (custom "hey lion" phrase). New `wake_mode` setting under `[settings]`:
   `"careful"` (the new default) ignores Vosk's early guesses and only wakes when you say the phrase on its own and pause;

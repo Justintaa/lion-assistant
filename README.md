@@ -1,208 +1,150 @@
 # Lion
 
-A small voice assistant for my PC that opens the things I ask for ("open Warframe on Steam",
-"pull up hand warmers on Amazon"). It starts simple and grows: whenever I ask for something
-it can't do, it writes the request to a log, and I teach it that command next.
+[![CI](https://github.com/Justintaa/lion-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Justintaa/lion-assistant/actions/workflows/ci.yml)
 
-**Status:** text mode, push-to-talk, and always-listening wake word mode, with automatic Steam game detection.
+Lion is a voice assistant for my Windows PC. I say "hey Jarvis" or "hey Lion", it answers, and then it does what I ask: opens a game, plays a song, sets a timer, or checks the weather. Speech recognition runs on my own computer, and audio is never saved.
 
-## Run it
+When I ask for something it can't do, it logs the request so I know what to teach it next.
 
-Needs Python 3.11 or newer.
+Built with Claude as an AI coding assistant.
+
+## What it can do
+
+| Area | Examples |
+| --- | --- |
+| **Open things** | "open Warframe on Steam", "open VS Code", "open my latest screenshot" |
+| **Search** | "pull up hand warmers on Amazon", "how big is America?" (opens Google) |
+| **Music** | "play Bruno Mars on Spotify", "next song", "set volume to 40" |
+| **Timers** | "set a timer for 5 minutes", "remind me to call mom at 5 PM" |
+| **Weather** | "what's the weather", "is it going to rain" |
+| **Browser** | "next tab", "close tab", "scroll down", "refresh" |
+| **PC controls** | "take a screenshot", "lock the computer", "show desktop" |
+| **Routines** | "run my gaming routine" does a list of steps in order |
+
+## How it works
+
+```text
+microphone
+  -> wake word          openWakeWord ("hey Jarvis") or Vosk ("hey Lion")
+  -> record             stops when you stop talking
+  -> speech to text     faster-whisper, running locally
+  -> router             matches the sentence to a command
+  -> handler            a small function that does the action
+  -> spoken reply       Piper, with the built-in Windows voice as a backup
+```
+
+A few design choices:
+
+* **The router only does text matching.** It opens nothing itself, so it can be tested without a microphone.
+* **Speech never runs arbitrary programs.** It can only pick from the apps, sites and folders in your config, plus your installed Steam games.
+* **Closing an app needs a yes.** Lion asks first, treats silence as no, and never forces an app to close.
+* **There are no shutdown, restart or delete commands,** so a misheard sentence can't trigger one.
+
+## Getting started
+
+Lion is made for Windows. Text mode needs Python 3.11 or newer. For voice, use Python 3.13 or 3.14.
 
 ```
-python main.py
-```
-
-Then type commands:
-
-```
-lion> open warframe on steam
-lion> open spider man on steam      (partial names work)
-lion> rescan games                  (after installing something new)
-lion> pull up hand warmers on amazon
-lion> open youtube
-```
-
-## Voice mode
-
-```
+git clone https://github.com/Justintaa/lion-assistant.git
+cd lion-assistant
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-python main.py --voice
-```
-
-Press Enter, say a command ("open Warframe on Steam"), press Enter again, and Lion does it.
-Speech recognition runs locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper).
-The first run downloads the speech model (about 150 MB). Nothing is recorded until you press
-Enter, audio lives in memory only, and it is thrown away after it is transcribed.
-
-Use Python 3.13 or 3.14. If Lion mishears you, set `stt_model = "small.en"` under `[settings]`
-in `config/shortcuts.toml`. Anything it hears but can't do is saved to `logs/unknown_commands.log`.
-
-## Running in the background
-
-```
-python main.py --tray
-```
-
-or double-click `start-lion-background.bat`. Lion runs with no console window and puts an icon in the system
-tray (the arrow near the clock): **green** while listening, **grey** while muted. Click the icon to mute or
-unmute; right-click for the menu (mute, open the Lion folder, open the log, quit). Muting closes the microphone
-completely. Output goes to `logs/lion.log`.
-
-To start Lion automatically when you sign in to Windows:
-
-```
-python main.py --install-startup
-```
-
-and `python main.py --remove-startup` to undo it. Only one copy runs at a time.
-
-## Controlling the PC
-
-| Say | Does |
-|---|---|
-| "volume up" / "volume down" | changes volume by 10% |
-| "set volume to 40" | sets the volume |
-| "mute" | toggles mute |
-| "pause" / "play" / "next song" / "previous song" | media keys (Spotify, YouTube, and so on) |
-| "lock the computer" | locks the screen |
-| "take a screenshot" | saves a PNG to Pictures\\Screenshots |
-| "show desktop" | minimizes everything |
-| "what time is it" / "what's the date" | answers out loud |
-
-Nothing here shuts down, restarts or deletes anything, so a misheard command can't do real damage.
-
-## Timers, alarms and reminders
-
-| Say | Does |
-|---|---|
-| "set a timer for 5 minutes" / "5 minute timer" | counts down, then chimes and speaks |
-| "set an alarm for 7 AM" / "wake me up at 6:30" | goes off at that time (tomorrow if it already passed) |
-| "remind me to call mom at 5 PM" | speaks "Reminder: call your mom." |
-| "remind me about dinner tomorrow" | tomorrow with no time means 9 AM |
-| "what timers do I have" / "how much time is left" | tells you |
-| "cancel the timer" / "cancel all timers" | cancels the next one, or every one |
-
-Say the whole thing in one go (what and when). Lion repeats the time it picked, so you can check it.
-Everything is saved in `data/reminders.json` (private, never committed). If Lion was closed when something
-went off, it tells you the next time it starts. Alerts still sound while listening is muted.
-
-## Browser, weather and repeating
-
-| Say | Does |
-|---|---|
-| "next tab" / "previous tab" / "close tab" / "new tab" / "reopen the closed tab" | tab control |
-| "refresh" / "go back" / "go forward" / "scroll down" / "scroll up" / "zoom in" / "full screen" | page control |
-| "what's the weather" / "weather tomorrow" / "is it going to rain" | answered out loud |
-| "lower my volume by 10" / "raise the volume by 20" | changes the volume by that many percent |
-| "open a private tab in opera" | opens a private window (Opera, Chrome, Edge, Firefox) |
-| "say that again" / "repeat that" | repeats the last reply |
-| "never mind" / "forget it" / "that's all" | Lion says "Okay." and goes back to waiting for its name |
-
-Browser keys are only sent when a browser (Chrome, Opera, Edge, Firefox, Brave, Vivaldi) is the window in front.
-For spoken weather, set `weather_city` (and `weather_region`) under `[settings]`; it uses Open-Meteo, which is free
-and needs no account. Without a city, Lion opens Google's weather instead.
-
-## Opening things your way
-
-| Say | Does |
-|---|---|
-| "open gmail on opera" | opens that site in a specific app (it must be in `[sites]` and `[apps]`) |
-| "open a new tab on opera" | opens a new window in that browser |
-| "open example.tv on opera" / "on google" | a site you haven't saved: opens a Google search for it instead |
-| "open my screenshots" / "open my downloads from my files" | opens the folder |
-| "open my latest screenshot" / "latest download" / "last video" | opens the newest file in that folder |
-| "run my gaming routine" / "gaming mode" | does a list of steps you chose, in order |
-
-Downloads, Documents, Desktop, Pictures, Videos, Music and Screenshots are found automatically. Add your own
-folders under `[folders]` and your own routines under `[routines]` in `config/shortcuts.toml`; see the example file.
-
-## Questions
-
-Ask Lion a question it has no command for ("how big is America?", "who won the Super Bowl?") or say
-"google <thing>" and it opens the Google results in your browser. It doesn't answer out loud; it just does the
-typing for you. Real commands always win, so "what time is it" is still answered directly. To use a different
-search engine, change the `google` line under `[search]` in your shortcuts file.
-
-## Spotify and closing apps
-
-- "search Bruno Mars on Spotify" opens Spotify's search page.
-- "play Bruno Mars on Spotify" starts playing it. This needs a one-time setup (Spotify Premium plus a free
-  developer app): run `.\.venv\Scripts\python main.py --spotify-login` and follow the steps it prints. Lion uses
-  Spotify's official API with PKCE login, so it never stores your password or a client secret; the login token
-  lives in `data/spotify.json`, which is never committed. "Play thriller by michael jackson" picks that exact song.
-  Until it's set up, "play" just opens the search page instead.
-- "close Spotify" works for apps in your `[apps]` list. Lion asks "Close Spotify?" and does nothing unless you say
-  yes (silence counts as no). It asks Windows to close the app politely and never forces it. Windows itself is
-  protected, and "close everything" is refused.
-
-## Spoken replies
-
-In voice and wake word modes Lion answers out loud with the voice built into Windows (nothing to install,
-works offline). Use `--quiet` to turn it off, or set `speak = false`, `speech_rate` and `speech_voice` under `[settings]`.
-Run `python main.py --voices` to see which Windows voices your PC has.
-
-Lion answers its name with a short phrase; set your own list with `wake_replies`, or `wake_replies = []` for a beep.
-
-Tune the voice without starting Lion: `python main.py --say` speaks a sample sentence with your current settings
-(`--say "any text"` for your own). Change `piper_voice`, `speech_pitch` and `speech_rate`, then run it again.
-
-By default Lion uses a more natural voice from [Piper](https://github.com/rhasspy/piper). The first run downloads it
-(about 60 MB, into the gitignored `voices` folder); after that it works offline. Pick another with `piper_voice`,
-or set `speech_engine = "windows"`. If the natural voice fails for any reason, Lion falls back to the Windows one.
-Replies are shortened for speaking, and Lion finishes talking before it listens again, so it never hears itself.
-
-## Opening programs
-
-Add programs under `[apps]` in `config/shortcuts.toml` (your private file), then say "open VS Code" or
-"launch Discord". "Open X" checks your apps first, then websites, then installed Steam games. Anything
-it can't find is written to `logs/unknown_commands.log` so you know what to teach it next.
-Say "what can you do" to hear what it knows.
-
-Apps only ever start from paths you wrote in your own config; speech just picks a name from that list.
-
-## Wake word mode
-
-```
+copy config\shortcuts.example.toml config\shortcuts.toml
 python main.py --listen
 ```
 
-Say **"hey Jarvis"**, wait for Lion to answer ("Yes?", "Go ahead."), then say a command. Lion records until you stop talking,
-does it, and goes back to listening. Press Ctrl+C to quit.
+Say **"hey Jarvis"**, wait for Lion to answer, then give a command. The first run downloads the speech and voice models, so it takes longer.
 
-The wake word model runs locally ([openWakeWord](https://github.com/dscripka/openWakeWord)).
-Audio is only looked at in tiny pieces and dropped, except for the few seconds after the wake word,
-which are kept in memory for transcription and then discarded. Nothing is ever saved to disk.
+To try Lion without a microphone, run `python main.py` and type your commands. Text mode doesn't need `requirements.txt`.
 
-**Choosing your own wake phrase.** Set `wake_engine = "vosk"` and `wake_phrase = "hey lion"` under `[settings]`.
-Vosk is a small offline speech recognizer limited to your phrase, so there is nothing to train; the first run downloads
-a 40 MB model. It is a little less precise than a model trained for one phrase, so use two clear words and adjust
-if it misfires. `wake_mode = "careful"` (the default) only wakes when the phrase stands alone, so singing or music with
-similar sounds rarely triggers it; set `wake_mode = "fast"` if it ever feels slow to react. If you train an [openWakeWord](https://github.com/dscripka/openWakeWord) model, point `wake_word` at the `.onnx` file.
+## Ways to run it
 
-Settings (under `[settings]` in `config/shortcuts.toml`): `wake_word` (`hey_jarvis`, `alexa`,
-`hey_mycroft`, `hey_rhasspy`), `wake_threshold` (lower wakes more easily), and `input_device`
-(which microphone to use). 
+| Command | What it does |
+| --- | --- |
+| `python main.py` | Text mode: type commands |
+| `python main.py --voice` | Push-to-talk: press Enter, speak, press Enter again |
+| `python main.py --listen` | Waits for the wake word |
+| `python main.py --tray` | Runs in the background with a tray icon |
+| `python main.py --install-startup` | Starts Lion when you sign in (`--remove-startup` undoes it) |
+| `python main.py --spotify-login` | Connects Spotify, one time |
+| `python main.py --voices` | Lists the Windows voices on your PC |
+| `python main.py --say "hello"` | Tests your voice settings |
 
-## Steam games
-
-Lion finds your installed Steam games on every library drive automatically, so you can say a
-partial name. If more than one game matches (say, two Halo games), it asks which one you meant.
-If it can't find Steam, set `steam_path` under `[settings]` in `config/shortcuts.toml`.
+Add `--quiet` to turn off spoken replies. In tray mode, the icon is green while listening and grey while muted. Click it to mute, which closes the microphone.
 
 ## Make it yours
 
-Copy `config/shortcuts.example.toml` to `config/shortcuts.toml` and add your own sites,
-search templates, and Steam game ids. Your copy is gitignored, so personal links stay private.
+Your settings live in `config/shortcuts.toml`, which Git ignores. The [example file](config/shortcuts.example.toml) explains every option. You can add your own:
 
-## Add a new command
+* Websites, apps, folders and search pages
+* Nicknames for Steam games (installed games are found automatically)
+* Routines, such as `gaming = ["open steam", "open discord"]`
 
-1. Add a pattern to `PATTERNS` in `lion/router.py` (the sentence shape it should recognize).
-2. Add a small function in `lion/commands.py` and register it in `HANDLERS`.
-3. Add tests in `tests/`.
+To wake Lion with "hey Lion" instead of "hey Jarvis", add this under `[settings]`:
 
-Unrecognized requests are saved to `logs/unknown_commands.log`. Read it weekly to decide what to add.
+```toml
+wake_engine = "vosk"
+wake_phrase = "hey lion"
+```
+
+<details>
+<summary><b>Common settings</b></summary>
+
+All of these go under `[settings]`.
+
+| Setting | What it does |
+| --- | --- |
+| `wake_word` | Built-in wake word: `hey_jarvis`, `alexa`, `hey_mycroft` or `hey_rhasspy` |
+| `wake_threshold` | Lower wakes more easily, higher means fewer false alarms (default `0.5`) |
+| `wake_mode` | For Vosk: `careful` (default) has fewer false wake-ups, `fast` reacts sooner |
+| `wake_replies` | What Lion says when it hears its name; `[]` gives a beep |
+| `stt_model` | `base.en` is faster, `small.en` is more accurate |
+| `input_device` | Which microphone to use |
+| `speech_engine` | `piper` (natural voice) or `windows` |
+| `piper_voice` | Which Piper voice to use |
+| `speech_rate`, `speech_pitch` | Speed and pitch of the voice |
+| `weather_city`, `weather_region` | Needed for spoken weather; without a city, Lion opens Google |
+| `steam_path` | Only needed if Lion can't find Steam |
+
+</details>
+
+<details>
+<summary><b>More voice commands</b></summary>
+
+| Say | Does |
+| --- | --- |
+| "volume up", "lower my volume by 10", "mute" | Changes the volume |
+| "pause", "next song", "previous song" | Controls whatever is playing |
+| "what time is it", "what's the date" | Answers out loud |
+| "wake me up at 6:30" | Sets an alarm |
+| "what timers do I have", "cancel all timers" | Manages timers |
+| "open gmail on opera" | Opens a saved site in a specific browser |
+| "open a private tab in opera" | Opens a private window |
+| "new tab", "reopen the closed tab", "zoom in", "full screen" | Controls the browser in front |
+| "open my downloads", "open my latest download" | Opens a folder or its newest file |
+| "close Spotify" | Asks first, then closes the app |
+| "rescan games" | Finds newly installed Steam games |
+| "say that again" | Repeats the last reply |
+| "never mind" | Cancels and goes back to waiting |
+| "what can you do" | Lists what Lion knows |
+
+</details>
+
+<details>
+<summary><b>Spotify setup</b></summary>
+
+Playing a song by name needs Spotify Premium and a free Spotify developer app. Run `python main.py --spotify-login` and follow the steps it prints. Without the setup, Lion opens Spotify's search page instead.
+
+Lion uses Spotify's official login, so it never sees your password. The login token stays in `data/spotify.json`, which Git ignores.
+
+</details>
+
+## Privacy
+
+* **Audio is never saved.** Lion checks for the wake word in tiny pieces and drops them. Your command is held in memory until it's transcribed, then discarded.
+* **Some text is saved on your PC.** Requests Lion doesn't understand go in `logs/unknown_commands.log`, and tray mode writes its output, including the text of what it heard, to `logs/lion.log`. Reminders are kept in `data/`. Git ignores both folders.
+* **Some features go online.** Speech is processed locally, but web searches, weather, Spotify and first-time model downloads use the internet.
 
 ## Tests
 
@@ -211,14 +153,27 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+The suite has 595 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
+
+## Adding a command
+
+1. Add a pattern to `PATTERNS` in `lion/router.py` for the sentence it should recognize.
+2. Add a small function in `lion/commands.py` and register it in `HANDLERS`.
+3. Add tests in `tests/`.
+
 ## Roadmap
 
-- [x] Text command router, tests, CI
-- [x] Steam library scanner with fuzzy matching
-- [x] Push-to-talk speech-to-text (faster-whisper)
-- [x] Wake word mode (openWakeWord, "hey jarvis")
-- [x] Custom "hey lion" wake phrase (Vosk)
+- [x] Text commands, tests and CI
+- [x] Steam game detection with partial names
+- [x] Push-to-talk speech-to-text
+- [x] "Hey Jarvis" wake word
+- [x] Custom "hey Lion" wake phrase
+- [x] Spoken replies
+- [x] Background mode with a tray icon
 - [x] Timers, alarms and reminders
-- [x] Safe "close app" with confirmation
-- [ ] Mute hotkey (audio is already never saved)
-- [ ] Home automation (Home Assistant / ESP32)
+- [x] Spotify playback and spoken weather
+- [x] Closing apps with confirmation
+- [ ] Keyboard shortcut to mute
+- [ ] Home automation (Home Assistant or ESP32)
+
+See the [changelog](CHANGELOG.md) for the full history.
