@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Windows .bat files need Windows line endings, even in the ZIP download
+*.bat text eol=crlf
