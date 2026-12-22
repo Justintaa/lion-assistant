@@ -115,6 +115,10 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
     if len(parts) > 1:
         return " ".join(open_target(Command("open", part), shortcuts, opener, launcher, log_path) for part in parts)
 
+    if cmd.target.startswith(("the ", "my ")):
+        shorter = cmd.target[cmd.target.index(" ") + 1:]
+        return open_target(Command("open", shorter), shortcuts, opener, launcher, log_path)
+    
     log_unknown(f"open {cmd.target}", log_path)
     return (f"I don't have a shortcut called '{cmd.target}'. Add it under [apps] or [sites] in "
             "config/shortcuts.toml. I saved it so you can teach me.")
