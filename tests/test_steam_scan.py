@@ -48,7 +48,7 @@ def steam(tmp_path):
     for root in (main, second):
         (root / "steamapps").mkdir(parents=True)
     (main / "steamapps" / "libraryfolders.vdf").write_text(
-        MODERN_LIBRARYFOLDERS.replace("{main}", vdf_path(main)).replace("{second}", vdf_path(second))
+        MODERN_LIBRARYFOLDERS.replace("{main}", vdf_path(main)).replace("{second}", vdf_path(second)), encoding="utf-8"
     )
     games = {
         main: [(230410, "Warframe"), (228980, "Steamworks Common Redistributables"),
@@ -58,7 +58,7 @@ def steam(tmp_path):
     }
     for root, items in games.items():
         for app_id, name in items:
-            (root / "steamapps" / f"appmanifest_{app_id}.acf").write_text(manifest(app_id, name))
+            (root / "steamapps" / f"appmanifest_{app_id}.acf").write_text(manifest(app_id, name), encoding="utf-8")
     return main
 
 
@@ -88,7 +88,7 @@ def test_library_folders_supports_old_format(tmp_path):
     main, other = tmp_path / "Steam", tmp_path / "Other"
     for root in (main, other):
         (root / "steamapps").mkdir(parents=True)
-    (main / "steamapps" / "libraryfolders.vdf").write_text(f'"LibraryFolders" {{ "TimeNextStatsReport" "1" "1" "{vdf_path(other)}" }}')
+    (main / "steamapps" / "libraryfolders.vdf").write_text(f'"LibraryFolders" {{ "TimeNextStatsReport" "1" "1" "{vdf_path(other)}" }}', encoding="utf-8")
     assert library_folders(main) == [main, other]
 
 
@@ -110,7 +110,7 @@ def test_scan_skips_steam_helper_packages(steam):
 
 
 def test_scan_skips_corrupt_manifests(steam):
-    (steam / "steamapps" / "appmanifest_999.acf").write_text('"AppState" { "appid" "oops" "name" "Broken" }')
+    (steam / "steamapps" / "appmanifest_999.acf").write_text('"AppState" { "appid" "oops" "name" "Broken" }', encoding="utf-8")
     assert "broken" not in scan_steam_library(str(steam))
 
 

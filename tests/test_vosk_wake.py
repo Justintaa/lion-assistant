@@ -3,11 +3,12 @@ import json
 import numpy as np
 import pytest
 
-from lion.config import Shortcuts, load_shortcuts
+from lion.config import CONFIG_DIR, Shortcuts, load_shortcuts
 from lion.vosk_wake import VoskWakeDetector, phrase_in
 from lion.wakeword import WakeWordDetector, make_detector
 
 FRAME = np.zeros(1280, dtype=np.int16)
+EXAMPLE_CONFIG = CONFIG_DIR / "shortcuts.example.toml"
 
 
 @pytest.mark.parametrize("text,expected", [
@@ -90,7 +91,7 @@ def test_make_detector_picks_the_engine():
 
 
 def test_config_defaults_and_overrides(tmp_path):
-    s = load_shortcuts()
+    s = load_shortcuts(EXAMPLE_CONFIG)          # the shipped defaults, not your own private config
     assert s.wake_engine == "openwakeword" and s.wake_phrase == "hey lion"
     path = tmp_path / "s.toml"
     path.write_text('[settings]\nwake_engine = "VOSK"\nwake_phrase = "ok lion"\n', encoding="utf-8")

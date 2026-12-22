@@ -8,7 +8,7 @@ def test_install_asks_for_a_shortcut_to_the_background_python(tmp_path):
     message = startup.install(folder=tmp_path / "Startup", runner=seen.update, python="/x/python.exe")
     assert "start in the background" in message
     assert seen["LION_LINK"] == str(tmp_path / "Startup" / "Lion.lnk")
-    assert seen["LION_TARGET"] == "/x/python.exe"            # no pythonw.exe next to it, so the same exe
+    assert seen["LION_TARGET"] == str(Path("/x/python.exe"))      # no pythonw.exe next to it, so the same exe
     assert seen["LION_ARGS"].endswith('main.py" --tray') and seen["LION_ARGS"].startswith('"')
     assert Path(seen["LION_DIR"]).name == Path(startup.ROOT).name
     assert (tmp_path / "Startup").is_dir()

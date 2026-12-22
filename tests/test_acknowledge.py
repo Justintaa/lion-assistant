@@ -1,7 +1,7 @@
 import numpy as np
 
 from lion.acknowledge import Acknowledger
-from lion.config import DEFAULT_WAKE_REPLIES, load_shortcuts
+from lion.config import CONFIG_DIR, DEFAULT_WAKE_REPLIES, load_shortcuts
 from lion.neural_voice import PiperRunner
 from lion.speech import FallbackRunner, Speaker
 from types import SimpleNamespace
@@ -64,7 +64,7 @@ def test_warm_prepares_the_phrases():
 
 
 def test_defaults_and_config(tmp_path):
-    assert load_shortcuts().wake_replies == DEFAULT_WAKE_REPLIES
+    assert load_shortcuts(CONFIG_DIR / "shortcuts.example.toml").wake_replies == DEFAULT_WAKE_REPLIES
     path = tmp_path / "s.toml"
     path.write_text('[settings]\nwake_replies = ["At your service."]\n', encoding="utf-8")
     assert load_shortcuts(path).wake_replies == ["At your service."]
