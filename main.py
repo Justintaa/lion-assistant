@@ -124,6 +124,7 @@ def main() -> None:
     parser.add_argument("--voices", action="store_true", help="list the voices Lion can speak with, then exit")
     parser.add_argument("--say", nargs="?", const="Good evening. All systems are running normally.", metavar="TEXT",
                         help="speak a sample sentence with your current voice settings, then exit (for tuning)")
+    parser.add_argument("--setup", action="store_true", help="answer a few questions to set up weather, a routine and auto-start")
     parser.add_argument("--volume", action="store_true", help="open a slider for how loud Lion talks")
     parser.add_argument("--spotify-login", action="store_true", help="connect Lion to your Spotify (one time) so it can play music")
     parser.add_argument("--quiet", action="store_true", help="don't speak replies out loud")
@@ -146,6 +147,12 @@ def main() -> None:
             print(spotify.login(client_id))
         except spotify.SpotifyError as error:
             print(f"Spotify login failed: {error}")
+        return
+
+    if args.setup:
+        from lion.setup_questions import run_setup
+
+        run_setup()
         return
 
     if args.volume:

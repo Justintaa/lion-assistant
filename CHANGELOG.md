@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+- **Setup questions.** `install.bat` now asks for your city, a gaming routine and whether to start Lion when you sign in, so you
+  don't have to edit the settings file. Press Enter to skip a question. Run `main.py --setup` to change your answers later.
+
 ## 0.15.0
 - **Voice volume slider.** Right-click the tray icon and choose Voice volume, or run `main.py --volume`. It changes only Lion's
   voice, works right away, and is remembered after a restart. It doesn't affect the backup Windows voice.
