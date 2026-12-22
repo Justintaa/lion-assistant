@@ -50,11 +50,13 @@ A few design choices:
 
 ## Getting started
 
-You need Windows and [Python 3.13 or 3.14](https://www.python.org/downloads/).
+You need Windows and [Python 3.13 or 3.14](https://www.python.org/downloads/). If the Python installer shows an **Add python.exe to PATH** box, check it.
 
 1. Click the green **Code** button on this page, choose **Download ZIP**, and unzip it.
 2. Double-click `install.bat` and wait for "Lion is ready!"
 3. Double-click `start-lion.bat`.
+
+> **Seeing "Windows protected your PC"?** Windows shows this for files downloaded from the internet that it doesn't recognize. Click **More info**, then **Run anyway**. Both `.bat` files are short, so you can open them in Notepad first to see exactly what they do.
 
 Say **"hey Lion"**, pause, wait for Lion to answer, then give a command. The first run downloads the speech and voice models, so it takes longer.
 
