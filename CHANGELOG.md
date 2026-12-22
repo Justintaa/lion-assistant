@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+- **Finds your apps automatically.** "Open Discord" or "open IntelliJ" works with no setup if the app is in your Start Menu.
+  Uninstallers and web links are skipped. Restart Lion after you install something new.
+- The setup steps no longer need `activate`, which PowerShell blocks by default.
+
 ## 0.13.5
 - "Close GitHub Desktop" is understood when the app is set up with `"github desktop" = "x-github-client://"` under `[apps]`.
 

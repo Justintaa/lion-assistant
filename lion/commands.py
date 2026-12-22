@@ -97,6 +97,11 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
         opener(_google_url(shortcuts, address))
         return f"Searching Google for {address}."
 
+    app = find_game(cmd.target, shortcuts.app_library)
+
+    if app.status == "found":
+        launcher("shell:AppsFolder\\" + app.app_id)  # add quotes in case the path has spaces
+        return f"Opening {app.name}."
     match = find_game(cmd.target, shortcuts.steam_library)
     if match.status == "found":
         opener(f"steam://rungameid/{match.app_id}")

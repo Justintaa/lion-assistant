@@ -1,6 +1,7 @@
 """Lion. `python main.py` = text mode, `--voice` = push-to-talk, `--listen` = wake word. `--tray` = background. Add `--quiet` to turn off spoken replies."""
 import argparse
 
+from lion.app_scan import scan_apps
 from lion import __version__
 from lion.timers import SharedSpeaker, default_scheduler, make_notifier
 from lion.commands import handle
@@ -159,6 +160,7 @@ def main() -> None:
 
     shortcuts = load_shortcuts()
     shortcuts.steam_library = scan_steam_library(shortcuts.steam_path)
+    shortcuts.app_library = scan_apps()
     if args.tray:
         tray_mode(shortcuts, args.quiet)
         return

@@ -27,6 +27,7 @@ class Shortcuts:
     routines: dict[str, list[str]] = field(default_factory=dict)  # "gaming" -> ["open steam", "open discord"]
     steam: dict[str, int] = field(default_factory=dict)    # "warframe" -> Steam app id (your overrides)
     steam_library: dict[str, int] = field(default_factory=dict)  # found by scanning Steam (not from this file)
+    app_library: dict[str, str] = field(default_factory=dict)    # found by scanning Windows (not from this file)
     steam_path: str | None = None                          # optional: where Steam is installed
     stt_model: str = "base.en"                             # speech model: "base.en" (fast) or "small.en" (more accurate)
     wake_word: str = "hey_jarvis"                          # openWakeWord model: hey_jarvis, alexa, hey_mycroft, hey_rhasspy

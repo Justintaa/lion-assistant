@@ -44,7 +44,7 @@ microphone
 A few design choices:
 
 * **The router only does text matching.** It opens nothing itself, so it can be tested without a microphone.
-* **Speech never runs arbitrary programs.** It can only pick from the apps, sites and folders in your config, plus your installed Steam games.
+* **Speech never runs arbitrary programs.** It can only pick from the apps in your Start Menu, your installed Steam games, and the apps, sites and folders in your config. Uninstallers are left out.
 * **Closing an app needs a yes.** Lion asks first, treats silence as no, and never forces an app to close.
 * **There are no shutdown, restart or delete commands,** so a misheard sentence can't trigger one.
 
@@ -56,13 +56,14 @@ Lion is made for Windows. Text mode needs Python 3.11 or newer. For voice, use P
 git clone https://github.com/Justintaa/lion-assistant.git
 cd lion-assistant
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements.txt
 copy config\shortcuts.example.toml config\shortcuts.toml
-python main.py --listen
+.venv\Scripts\python main.py --listen
 ```
 
 Say **"hey Jarvis"**, wait for Lion to answer, then give a command. The first run downloads the speech and voice models, so it takes longer.
+
+Lion's libraries live in `.venv`, so wherever this page says `python`, type `.venv\Scripts\python` instead.
 
 To try Lion without a microphone, run `python main.py` and type your commands. Text mode doesn't need `requirements.txt`.
 
@@ -85,7 +86,8 @@ Add `--quiet` to turn off spoken replies. In tray mode, the icon is green while 
 
 Your settings live in `config/shortcuts.toml`, which Git ignores. The [example file](config/shortcuts.example.toml) explains every option. You can add your own:
 
-* Websites, apps, folders and search pages
+* Websites, folders and search pages
+* Apps, if they aren't in your Start Menu or you want a nickname (the rest are found automatically)
 * Nicknames for Steam games (installed games are found automatically)
 * Routines, such as `gaming = ["open steam", "open discord"]`
 
@@ -161,7 +163,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The suite has 596 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
+The suite has 599 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
 
 ## Adding a command
 
