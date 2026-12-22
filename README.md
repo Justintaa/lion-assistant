@@ -8,6 +8,14 @@ When I ask for something it can't do, it logs the request so I know what to teac
 
 Built with Claude as an AI coding assistant.
 
+## Demo
+
+![Lion demo: opening Discord and Steam, setting a timer, playing music, opening YouTube in Opera, then running the tests](docs/demo.gif)
+
+*About a minute of real use: Discord and Steam by voice, a timer, Spotify, YouTube in Opera, Windows Terminal, and the full test suite passing at the end.*
+
+**[Watch the full video on YouTube](https://youtu.be/lXN2KcgnMgY)**
+
 ## What it can do
 
 | Area | Examples |
@@ -153,7 +161,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The suite has 595 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
+The suite has 596 tests. They use stand-ins for the microphone, speech models, Spotify and Windows controls, so they run without any of them. GitHub Actions runs the suite on every push to `main` and on every pull request.
 
 ## Adding a command
 
