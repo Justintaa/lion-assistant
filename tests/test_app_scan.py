@@ -6,7 +6,7 @@ from lion.app_scan import parse_apps
 from lion.commands import handle
 from lion.config import Shortcuts
 
-def test_keeps_real_appds():
+def test_keeps_real_apps():
     text = json.dumps([{"Name": "Discord", "AppID": "com.discord"}])      # a pretend app list
     assert parse_apps(text) == {"discord": "com.discord"}
     

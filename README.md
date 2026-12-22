@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Justintaa/lion-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Justintaa/lion-assistant/actions/workflows/ci.yml)
 
-Lion is a voice assistant for my Windows PC. I say "hey Jarvis" or "hey Lion", it answers, and then it does what I ask: opens a game, plays a song, sets a timer, or checks the weather. Speech recognition runs on my own computer, and audio is never saved.
+Lion is a voice assistant for my Windows PC. I say "hey Lion", it answers, and then it does what I ask: opens a game, plays a song, sets a timer, or checks the weather. Speech recognition runs on my own computer, and audio is never saved.
 
 When I ask for something it can't do, it logs the request so I know what to teach it next.
 
@@ -33,7 +33,7 @@ Built with Claude as an AI coding assistant.
 
 ```text
 microphone
-  -> wake word          openWakeWord ("hey Jarvis") or Vosk ("hey Lion")
+  -> wake word          Vosk ("hey Lion") or openWakeWord ("hey Jarvis")
   -> record             stops when you stop talking
   -> speech to text     faster-whisper, running locally
   -> router             matches the sentence to a command
@@ -50,7 +50,18 @@ A few design choices:
 
 ## Getting started
 
-Lion is made for Windows. Text mode needs Python 3.11 or newer. For voice, use Python 3.13 or 3.14.
+You need Windows and [Python 3.13 or 3.14](https://www.python.org/downloads/).
+
+1. Click the green **Code** button on this page, choose **Download ZIP**, and unzip it.
+2. Double-click `install.bat` and wait for "Lion is ready!"
+3. Double-click `start-lion.bat`.
+
+Say **"hey Lion"**, pause, wait for Lion to answer, then give a command. The first run downloads the speech and voice models, so it takes longer.
+
+Lion's libraries live in `.venv`, so wherever this page says `python`, type `.venv\Scripts\python` instead.
+
+<details>
+<summary><b>Prefer to type the commands yourself?</b></summary>
 
 ```
 git clone https://github.com/Justintaa/lion-assistant.git
@@ -61,11 +72,9 @@ copy config\shortcuts.example.toml config\shortcuts.toml
 .venv\Scripts\python main.py --listen
 ```
 
-Say **"hey Jarvis"**, wait for Lion to answer, then give a command. The first run downloads the speech and voice models, so it takes longer.
+</details>
 
-Lion's libraries live in `.venv`, so wherever this page says `python`, type `.venv\Scripts\python` instead.
-
-To try Lion without a microphone, run `python main.py` and type your commands. Text mode doesn't need `requirements.txt`.
+To try Lion without a microphone, run `python main.py` and type your commands. Text mode works on Python 3.11 or newer and doesn't need `requirements.txt`.
 
 ## Ways to run it
 
@@ -91,11 +100,11 @@ Your settings live in `config/shortcuts.toml`, which Git ignores. The [example f
 * Nicknames for Steam games (installed games are found automatically)
 * Routines, such as `gaming = ["open steam", "open discord"]`
 
-To wake Lion with "hey Lion" instead of "hey Jarvis", add this under `[settings]`:
+Lion wakes to "hey Lion". To use "hey Jarvis" instead, change these under `[settings]`:
 
 ```toml
-wake_engine = "vosk"
-wake_phrase = "hey lion"
+wake_engine = "openwakeword"
+wake_word = "hey_jarvis"
 ```
 
 <details>
@@ -105,7 +114,8 @@ All of these go under `[settings]`.
 
 | Setting | What it does |
 | --- | --- |
-| `wake_word` | Built-in wake word: `hey_jarvis`, `alexa`, `hey_mycroft` or `hey_rhasspy` |
+| `wake_phrase` | What wakes Lion (default `hey lion`), with `wake_engine = "vosk"` |
+| `wake_word` | Built-in wake word, with `wake_engine = "openwakeword"`: `hey_jarvis`, `alexa`, `hey_mycroft` or `hey_rhasspy` |
 | `wake_threshold` | Lower wakes more easily, higher means fewer false alarms (default `0.5`) |
 | `wake_mode` | For Vosk: `careful` (default) has fewer false wake-ups, `fast` reacts sooner |
 | `wake_replies` | What Lion says when it hears its name; `[]` gives a beep |

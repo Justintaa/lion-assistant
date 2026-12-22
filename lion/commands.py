@@ -100,7 +100,7 @@ def open_target(cmd: Command, shortcuts: Shortcuts, opener: Opener,
     app = find_game(cmd.target, shortcuts.app_library)
 
     if app.status == "found":
-        launcher("shell:AppsFolder\\" + app.app_id)  # add quotes in case the path has spaces
+        launcher("shell:AppsFolder\\" + app.app_id) 
         return f"Opening {app.name}."
     match = find_game(cmd.target, shortcuts.steam_library)
     if match.status == "found":

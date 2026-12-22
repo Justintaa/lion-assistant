@@ -92,7 +92,7 @@ def test_make_detector_picks_the_engine():
 
 def test_config_defaults_and_overrides(tmp_path):
     s = load_shortcuts(EXAMPLE_CONFIG)          # the shipped defaults, not your own private config
-    assert s.wake_engine == "openwakeword" and s.wake_phrase == "hey lion"
+    assert s.wake_engine == "vosk" and s.wake_phrase == "hey lion"
     path = tmp_path / "s.toml"
     path.write_text('[settings]\nwake_engine = "VOSK"\nwake_phrase = "ok lion"\n', encoding="utf-8")
     loaded = load_shortcuts(path)

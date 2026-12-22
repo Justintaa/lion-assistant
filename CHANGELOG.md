@@ -3,6 +3,8 @@
 ## 0.14.0
 - **Finds your apps automatically.** "Open Discord" or "open IntelliJ" works with no setup if the app is in your Start Menu.
   Uninstallers and web links are skipped. Restart Lion after you install something new.
+- **One-click setup:** double-click `install.bat`, then `start-lion.bat`.
+- **"Hey Lion" is the default for new installs.** "Hey Jarvis" is still there as a setting. Existing settings aren't changed.
 - The setup steps no longer need `activate`, which PowerShell blocks by default.
 
 ## 0.13.5
