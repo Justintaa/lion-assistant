@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.1
+- **Weather works if you type "USA" or "UK"** for the country in the setup questions. Before, Lion couldn't find your city.
+
 ## 0.16.0
 - **Setup questions.** `install.bat` now asks for your city, a gaming routine and whether to start Lion when you sign in, so you
   don't have to edit the settings file. Press Enter to skip a question. Run `main.py --setup` to change your answers later.

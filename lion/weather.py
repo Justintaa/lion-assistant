@@ -18,6 +18,9 @@ PLACE_CACHE = ROOT / "data" / "weather_place.json"
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
+# People say "USA" or "UK", but the weather service only knows "United States"/"US" and "United Kingdom"/"GB".
+COUNTRY_CODES = {"usa": "us", "america": "us", "united states of america": "us", "uk": "gb", "great britain": "gb", "britain": "gb"}
+
 
 class WeatherError(Exception):
     """Something to tell the user in plain words."""
@@ -78,7 +81,8 @@ class WeatherClient:
             {"name": self.city, "count": 10, "language": "en", "format": "json"}))
         results = data.get("results") or []
         if self.region:
-            wanted = self.region.lower()
+            wanted = self.region.lower().replace(".", "")        # "U.S.A." -> "usa"
+            wanted = COUNTRY_CODES.get(wanted, wanted)
             results = [r for r in results if wanted in (str(r.get("admin1", "")).lower(), str(r.get("country", "")).lower(),
                                                         str(r.get("country_code", "")).lower())] or []
         if not results:

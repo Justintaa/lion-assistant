@@ -237,3 +237,10 @@ def test_malformed_forecast_is_reported(web, tmp_path):
     web.daily = {}
     with pytest.raises(WeatherError):
         client(web, tmp_path).report("now")
+
+
+@pytest.mark.parametrize("region", ["USA", "U.S.A.", "US", "America", "United States"])
+def test_weather_understands_the_ways_people_say_usa(tmp_path, region):
+    web = FakeWeb()
+    web.results = [dict(place, country_code="US") for place in web.results]
+    assert "Huntley" in client(web, tmp_path, region=region).report("now")
